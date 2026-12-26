@@ -1,0 +1,28 @@
+// Pist dünyasını kuran ortak iskelet: ışık, sis, malzemeler, batch'ler, güncelleme, temizlik.
+import * as THREE from 'three';
+import { rng } from '../../core/util.js'; import { Batch } from './geo.js'; import { shared, groundMat, propMat } from './mat.js'; import { detailTex, atlasTex, tex, canvas } from './tex.js'; import { Land } from './land.js'; import { decalMat } from './road.js'; import { Crowd } from './start.js';
+export class Kit {
+  constructor(track, scene, ctx, o) {
+    this.t = track; this.scene = scene; this.q = ctx.quality ?? 'high'; this.low = this.q === 'low'; this.dens = this.low ? .45 : this.q === 'mid' ? .75 : 1; this.r = rng(o.seed ?? 1); const g = this.g = new THREE.Group(); g.name = 'dunya-' + track.id; scene.add(g); scene.background = null;
+    scene.fog = new THREE.Fog(o.fog, 90, 1.55 / o.fogK); this.sunDir = new THREE.Vector3(...o.sunDir).normalize(); this.land = new Land(track, o.land); const { map, R } = atlasTex(track.id); this.R = R; this.atlas = map;
+    this.U = shared({ sunDir: this.sunDir, fog: o.fog, haze: o.haze, fogK: o.fogK, fogMax: o.fogMax, detail: detailTex(o.detail), ground: null, shade: null, strata: o.strata, strataH: o.strataH, map: { x: this.land.x0, z: this.land.z0, size: this.land.size } });
+    this.mGround = groundMat(this.U, o.ground); this.mProp = propMat(this.U, map); this.mDecal = decalMat(this.U, map); this.ground = new Batch(256, 'zemin'); this.props = new Batch(130, 'nesne'); this.near = new Batch(90, 'yakin'); this.hi = new Batch(100, 'agac'); this.lo = new Batch(100, 'agacUzak'); this.back = new Batch(210, 'uzakNesne'); this.decal = new Batch(5000, 'cikartma'); this.crowd = new Crowd(this.U, this.r, this.low); this.shadows = []; this.ticks = []; this.fogHex = o.fog;
+    const hs = new THREE.HemisphereLight(o.hemi[0], o.hemi[1], o.hemi[2]), sun = this.sun = new THREE.DirectionalLight(o.sun[0], o.sun[1]); g.add(hs, sun, sun.target); this.lights = [hs, sun];
+  }
+  /** Gölgeli prop: şablon + pişmiş gölge kaydı */
+  put(b, t, x, z, ry = 0, s = 1, o = {}) { const y = o.y ?? this.land.h(x, z) - (o.sink ?? .1); if (b === this.props && !o.cast && this.land.d(x, z) > 24) b = this.back; b.add(t, x, y, z, ry, s, o); if (o.sh) this.shadows.push([x, z, o.sh[0] * s, o.sh[1] * s]); return y; }
+  /** Uzaklığa göre değişen nesne: yakında hi, uzakta lo şablonu */
+  lod(hi, lo, x, z, ry, s, o = {}) { const y = this.land.h(x, z) - .1; this.hi.add(hi, x, y, z, ry, s, o); this.lo.add(lo, x, y, z, ry, s, o); if (o.sh) this.shadows.push([x, z, o.sh[0] * s, o.sh[1] * s]); }
+  finish({ ground, extraTex = [] }) {
+    const { g, U } = this; U.uGround.value = this.tGround = this.land.paint(ground); U.uShade.value = this.tShade = this.land.shade(this.shadows, this.sunDir, { tint: this.shadeTint ?? 118 });
+    const ob = new Batch(900, 'dis'); this.land.mesh(this.ground, { q: this.low ? .5 : 1, outer: ob }); ob.build(g, this.mGround); this.ground.build(g, this.mGround, { cast: false }); this.solid = this.props.build(g, this.mProp, { cast: true }); this.back.build(g, this.mProp, { cast: false, receive: !this.low }); const LO = new Map(this.lo.build(g, this.mProp, { receive: false }).map(m => [m.name.replace('agacUzak', ''), m])); this.pairs = this.hi.build(g, this.mProp, { cast: true }).map(m => [m, LO.get(m.name.replace('agac', ''))]); this.nearM = this.near.build(g, this.mProp, { receive: !this.low }); this.decal.build(g, this.mDecal, { order: 1 }); this.crowd.build(g); g.updateMatrixWorld(true); g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.dyn) o.matrixWorldAutoUpdate = false; });
+    this.crowdM = g.children.filter(o => o.name === 'seyirci'); const lim = this.low ? 50 : 72, lodD = this.low ? 35 : 58, self = this; let first = true; this.texs = [this.atlas, this.tGround, this.tShade, U.uDetail.value, U.uStrata.value, ...extraTex];
+    return { sun: this.sun, sunDir: this.sunDir, group: g,
+      update(dt, v) { const t = v?.time ?? U.uTime.value + dt; U.uTime.value = t; const p = v?.player?.view?.pos, c = v?.camera?.position; if (p) { const h = v.player.view.heading; U.uSC.value.set(p.x + Math.sin(h) * 12, p.z + Math.cos(h) * 12, self.low ? 1 : 28); }
+        if (c) { for (const m of self.nearM) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < lim; } for (const [a, b] of self.pairs) { const s = a.geometry.boundingSphere, n = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < lodD; a.visible = n; if (b) b.visible = !n; } for (const m of self.crowdM) { const s = m.boundingSphere; const q = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius; m.visible = q < (self.low ? 90 : 135); m.count = Math.ceil(m.userData.full * (q < 28 ? 1 : q < 65 ? .7 : .45)); } } for (const f of self.ticks) f(t, dt, v); first = false; },
+      dispose() { for (const x of self.texs) x?.dispose(); self.sun.shadow?.map?.dispose(); self.scene.remove(g); g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); [].concat(o.material ?? []).forEach(m => m.dispose()); }); } };
+  }
+}
+/** Dünya koordinatına en yakın s (yükseklik tercihi ile) */
+export function sNear(t, x, z, y) { let b = 1e9, k = 0; for (let i = 0; i < t.n; i++) { const d = Math.hypot(t.px[i] - x, t.pz[i] - z) + (y == null ? 0 : Math.abs(t.py[i] - y) * 2); if (d < b) { b = d; k = i; } } return k * t.step; }
+export function insideLoop(t, step = 6) { const P = []; for (let i = 0; i < t.n; i += step) P.push([t.px[i], t.pz[i]]); return (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }; }
