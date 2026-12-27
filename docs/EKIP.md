@@ -50,3 +50,13 @@ countdown{n:3,2,1,0} go lap{kart,lap,time} finish{kart,time,place} position{kart
 Gaz otomatik. 3 tur, 7 rakip. Drift 3 kademe → mini hızlanma + nitro dolumu. Nitro tuşu basılı tutulur. Enerji küreleri nitro doldurur. Kutular: altıgen parlak "sürpriz kapsül". Zamana karşı modunda rakip/kutu yok, hayalet var.
 Güçler: turbo (ani hız), fuze (öndekini kovalayan havai fişek roketi), kalkan (balon), yag (arkaya sızan çay/yağ gölü), simsek (öndekileri yavaşlatır), miknatis (öndekine çeker + küreleri toplar).
 Karakterler core/config.js'te.
+
+## Tur 2 eklemeleri
+- `kart.camDist`: kamera ile kart arası metre (şef her kare yazar). `pose.nearDist` (hayalet): oyuncuya uzaklık.
+- Havada numara: havadayken drift tuşuna yeni basış → `kart.trick` (0..1 ilerleme, -1/1 yön `trickDir`), olay `trick{kart}`; inişte `trick:land{kart}` + kısa hız + nitro. Sürüş ajanı yapar; karakter takla/dönüş animasyonunu, efekt parıltıyı, ses sesini ekler.
+- Kalkış hızı: olay `start:boost{kart}`.
+- Drift kademe renkleri: 1 nane #2ff0b0, 2 sarı #ffd21f, 3 kırmızı #ff3b2f (HUD, efekt, yardım aynı).
+- `ITEM_INFO[id].tip`: 3-4 kelimelik açıklama (güçler ajanı).
+- Olay `oil:hit{kart,by}`; `lightning{by,targets}`.
+- `core/medals.js` → `MEDALS[trackId][mode] = {altin,gumus,bronz}` (ms) ve `medalFor(trackId,mode,ms) → 'altin'|'gumus'|'bronz'|null`. Hazır "Usta" hayaleti: `data/usta-<pist>.json` → {name:'Usta',characterId,time,laps,data}. Şef üretir.
+- Kupa modu: `opts.cup={index,total}`; 4 pist art arda, puanlar 10,8,6,5,4,3,2,1; arayüz yönetir.

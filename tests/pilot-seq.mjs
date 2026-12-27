@@ -1,0 +1,26 @@
+// Olay dizileri: node tests/pilot-seq.mjs <senaryo,...|all>. Her senaryo 1/30 sn (ya da verilen) aralıklı kareler. CSS canlandırmaları sim saatine bağlanır.
+import { start, shot, OUT } from './pilot.mjs'; import fs from 'node:fs';
+const prep = () => { const tr = new Map(); let now = 0; window.__css = dt => { now += dt; for (const a of document.getAnimations()) { if (!tr.has(a)) { tr.set(a, now); a.pause(); } a.currentTime = (now - tr.get(a)) * 1000; if (a.effect && a.currentTime > a.effect.getComputedTiming().endTime) try { a.finish(); } catch {} } };
+  window.__adv2 = (sec, stop) => { for (let i = 0; i < Math.round(sec * 60); i++) { const r = __go(1 / 60, stop); __app.ui.update(1 / 60, __app.game); __css(1 / 60); if (r) return true; } return false; };
+  window.__put = (k, s, lat, v = 30) => { const g = __app.game; k.reset(s, lat); k.speed = v; k.vel.set(Math.sin(k.heading) * v, 0, Math.cos(k.heading) * v); g.interp(1); };
+  window.__rivals = l => { const g = __app.game, p = g.player, o = g.karts.filter(k => k !== p); o.forEach((k, i) => { const r = l[i] ?? [-60 - i * 6, 0]; __put(k, g.track.wrapS(p.loc.s + r[0]), r[1], 30); }); return o; }; };
+const S = {
+  geri: { q: 'track=dag', n: 12, dt: .4, pre: 0 }, kalkis: { q: 'track=dag', n: 12, dt: .25, pre: 3.3 },
+  zipla: { q: 'track=dag', n: 12, dt: 1 / 15, at: s => 985, v: 38 }, inis: { q: 'track=dag', n: 12, dt: 1 / 30, at: s => 985, v: 38, until: 'land0' },
+  duvar: { q: 'track=col', n: 12, dt: 1 / 15, at: () => 640, v: 33, set: () => { __pilot.on = false; __pilot.force = t => { t.steer = 1; t.drift = t.nitro = false; }; }, pre: .3 },
+  drift: { q: 'track=neon', n: 12, dt: .25, at: () => 470, v: 33 }, nitro: { q: 'track=col', n: 12, dt: .2, at: () => 470, v: 32, set: () => { __app.game.player.nitro = 1; __pilot.force = t => { t.nitro = true; t.drift = false; }; } },
+  ...Object.fromEntries(['turbo', 'fuze', 'kalkan', 'yag', 'simsek', 'miknatis'].map(i => ['g_' + i, { q: 'track=dag', n: 12, dt: i === 'yag' ? .15 : .12, at: () => 90, v: 30, arg: i, set: i => { const g = __app.game, sg = i === 'yag' ? -1 : 1; __rivals([[sg * 14, 1], [sg * 22, -2], [sg * 34, 2]]); g.items.give(g.player, i); let n = 0; __pilot.force = t => { n++; t.item = n > 12 && n < 20; }; } }])),
+  y_fuze: { q: 'track=dag', n: 12, dt: .1, at: () => 90, v: 30, set: () => { const o = __rivals([[-30, 0]]); __app.game.items.give(o[0], 'fuze'); }, until: 'warn' }, y_yag: { q: 'track=dag', n: 12, dt: .1, at: () => 90, v: 30, set: () => { const o = __rivals([[12, 0]]); __app.game.items.give(o[0], 'yag'); __pilot.pre = (k) => { __app.game.items.pools.forEach(q => { if (q.live) k.__p = 1; }); }; }, until: 'oil' }, y_simsek: { q: 'track=dag', n: 12, dt: .1, at: () => 90, v: 30, set: () => { const o = __rivals([[-20, 0], [20, 1], [30, -1], [-12, 2]]); __app.game.items.give(o[0], 'simsek'); }, until: 'slow' },
+  kutu: { q: 'track=dag', n: 12, dt: .12, at: () => { const b = __app.game.track.boxes[0]; return b - 14; }, v: 30, lat: 0 },
+  gecis: { q: 'track=kar', n: 12, dt: .1, at: () => 90, v: 28, set: () => { __rivals([[-7, 1.8], [-10, -1.6], [-14, 0]]).forEach(k => { k.boost(1.5, 1, 'x'); }); } },
+  duvar2: { q: 'track=col', n: 12, dt: 1 / 10, at: () => 300, v: 33, set: () => { __pilot.on = false; __pilot.force = t => { t.steer = -1; t.drift = t.nitro = false; }; __rivals([]); }, until: 'wall' },
+  sontur: { q: 'track=dag', n: 9, dt: .3, lap: 2 }, bitis: { q: 'track=dag', n: 16, dt: .4, lap: 3 }, bitis2: { q: 'track=neon', n: 9, dt: .5, lap: 3 } };
+const want = process.argv[2] === 'all' ? Object.keys(S) : process.argv[2].split(',');
+for (const n of want) { const c = S[n], o = await start(c.q + '&seed=7', { skill: 1 }), p = o.p, L = [];
+  try { await p.evaluate(prep); if (c.at) { await p.evaluate(() => __adv2(4.5)); await p.evaluate(({ at, v, lat }) => { const g = __app.game, s = eval(at)(); __put(g.player, s, lat ?? 0, v); g.chase.first = true; g.chase.intro = 9; }, { at: c.at.toString(), v: c.v, lat: c.lat }); }
+    if (c.set) await p.evaluate(({ f, a }) => eval(f)(a), { f: '(' + c.set + ')', a: c.arg }); if (c.at) await p.evaluate(() => { __app.game.chase.first = false; });
+    if (c.lap) await p.evaluate(l => { const g = __app.game; for (let i = 0; i < 4000; i++) if (__go(.1, g => g.player.dist > g.track.length * l - 25)) break; __adv2(.05); }, c.lap); if (c.pre) await p.evaluate(s => __adv2(s), c.pre);
+    if (c.until) await p.evaluate(u => { const f = { land0: g => !g.player.grounded && g.player.vy < -6 && g.player.pos.y - g.player.loc.ground < 1, warn: g => g.player.warn > .3, oil: g => g.items.pools.some(q => q.live && g.track.deltaS(g.player.loc.s, q.s) < 12), slow: g => g.player.slow > 0, wall: g => g.player.wallT > 0 }[u]; __adv2(12, f); }, c.until);
+    for (let i = 0; i < c.n; i++) { L.push({ f: await shot(p, `${n}-${i}`), i: await p.evaluate(() => __info()) }); await p.evaluate(d => __adv2(d), c.dt); }
+    fs.writeFileSync(`${OUT}/${n}.list.json`, JSON.stringify(L)); console.log(n, 'tamam', JSON.stringify((await p.evaluate(() => __pilot.ev.slice(-8))).map(e => Object.values(e).join('/'))));
+  } catch (e) { console.log(n, 'HATA', e.message.slice(0, 400)); } if (o.errors.length) console.log('KONSOL', [...new Set(o.errors)].slice(0, 4).join('\n')); await o.close(); }

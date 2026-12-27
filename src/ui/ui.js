@@ -1,11 +1,14 @@
 // Arayüzün girişi: ekran yöneticisi, ayarlar, yarış başlatma akışı. Sözleşme: docs/EKIP.md
-import { el, nextFrame, wait } from './dom.js'; import { makeScreens, fmtDelta } from './screens.js'; import { createHud } from './hud.js'; import { createShowroom } from './showroom.js'; import { ic } from './icons.js'; import { LAPS, CHARACTERS } from '../core/config.js';
+import { el, nextFrame, wait } from './dom.js'; import { makeScreens, fmtDelta } from './screens.js'; import { createHud } from './hud.js'; import { createShowroom } from './showroom.js'; import { ic } from './icons.js'; import { LAPS, CHARACTERS, TRACK_IDS } from '../core/config.js';
 const DEF = { char: null, track: 'col', mode: 'buttons', sens: 1, assist: .6, lefty: false, music: .6, sfx: .9, quality: 'auto', calm: null, diff: 1, ghost_race: 'off', ghost_time: 'mine', boardMode: 'race', autoLevel: 0 };
 const TILT_ERR = { denied: 'Hareket izni verilmedi. Safari\'yi kapatıp yeniden aç, sorunca "İzin Ver"e dokun. Şimdilik tuşlarla oyna.', gesture: 'İzin alınamadı, bir kez daha dokun.', insecure: 'Eğme yalnız https ile açılan sayfada çalışır.', unsupported: 'Bu cihazda eğme algılayıcısı yok.', silent: 'Telefondan eğme bilgisi gelmiyor. Tuşlarla devam.' };
 const SFX = { tap: 'move', key: 'type', start: 'select', record: 'fanfare' }; const LEVELS = [['high', 2], ['high', 1.5], ['mid', 1.25], ['low', 1]], FIXED = { low: 1, mid: 1.5, high: 2 };
 
+const SAYI = { sens: [.5, 2], assist: [0, 1], music: [0, 1], sfx: [0, 1], diff: [0, 2], autoLevel: [0, 3] }, SEC = { track: TRACK_IDS, mode: ['buttons', 'tilt'], quality: ['auto', 'low', 'mid', 'high'], char: CHARACTERS.map(c => c.id), boardMode: ['race', 'time'] };
+/** Bozuk ya da eski sürümden kalan ayarları varsayılana çeker */
+function temiz(s) { const o = { ...DEF, ...s }; for (const k in SAYI) { const [a, b] = SAYI[k]; o[k] = Number.isFinite(o[k]) ? Math.min(b, Math.max(a, o[k])) : DEF[k]; } for (const k in SEC) if (!SEC[k].includes(o[k])) o[k] = DEF[k]; o.autoLevel |= 0; o.diff |= 0; return o; }
 export function createUI(app) {
-  const ui = document.getElementById('ui'), store = app.store, stage = document.getElementById('app'), q = new URLSearchParams(location.search), set = { ...DEF, ...store.settings };
+  const ui = document.getElementById('ui'), store = app.store, stage = document.getElementById('app'), q = new URLSearchParams(location.search), set = temiz(store.settings);
   if (set.calm == null) set.calm = !!app.controls.reducedMotion; const scr = el('div.screens'), toastBox = el('div.toast', { role: 'status' }), cover = el('div.cover'), turn = el('div.turn', null, el('i', { svg: ic('phone') }), el('span', { text: 'Telefonu yan çevir' }));
   let room = null, cur = null, name = '', onShow = false, starting = false, toastT = 0; const showroom = () => room ??= createShowroom(app);
 
@@ -31,20 +34,30 @@ export function createUI(app) {
   function applySettings(p = set) {
     const C = app.controls; if ('mode' in p) C.mode = set.mode; if ('sens' in p) C.sensitivity = set.sens; if ('assist' in p) C.assist = set.assist; if ('calm' in p) { C.reducedMotion = app.reduceMotion = !!set.calm; ui.classList.toggle('calm', !!set.calm); }
     if ('music' in p || 'sfx' in p) app.audio.setVolumes?.({ music: set.music, sfx: set.sfx }); if (('quality' in p || 'autoLevel' in p) && !q.has('q')) { const a = set.quality === 'auto', l = LEVELS[Math.min(3, set.autoLevel | 0)], pr = Math.min(devicePixelRatio || 1, a ? l[1] : FIXED[set.quality] ?? 2); app.quality = a ? l[0] : set.quality; if (pr !== app.pixelRatio) { app.pixelRatio = pr; if (app.resize && app.size.w > 1) app.resize(); } }
-    if (app.game && ('mode' in p || 'lefty' in p)) { hud.root.classList.toggle('tilt', set.mode === 'tilt'); hud.root.classList.toggle('lefty', !!set.lefty); hud.measure(); }
+    if (app.game && ('mode' in p || 'lefty' in p)) { hud.root.classList.toggle('lefty', !!set.lefty); hud.measure(); }
   }
   // Otomatik kalite: ortalama kare süresi uzunsa önce çözünürlüğü, sonra (bir sonraki yarışta) ayrıntıyı düşürür
-  const perf = { t: 0, n: 0, skip: 2, prev: 0, stop: false }; function watch(dt) { if (set.quality !== 'auto' || q.has('q') || perf.stop || dt > .25) return; if (perf.skip > 0) { perf.skip -= dt; return; } perf.t += dt; if (++perf.n < 120) return; const ms = perf.t / perf.n * 1000; perf.t = perf.n = 0; if (perf.prev) { if (ms > perf.prev * .92) { perf.stop = true; if (ms > 30) ctx.save({ autoLevel: Math.max(0, set.autoLevel - 1) }); perf.prev = 0; return; } perf.prev = 0; } if (ms > 20.5 && set.autoLevel < 3) { perf.prev = ms; perf.skip = 1.5; ctx.save({ autoLevel: set.autoLevel + 1 }); } } // hız sınırı (düşük güç modu 30 kare) ise düşürmek işe yaramaz: geri al, bırak
+  const perf = { d: new Float32Array(120), n: 0, T: 1 / 60, skip: 2, kotu: 0, once: 0, iyi: 0, tum: 0, bekle: 0, ceza: 0, dur: false };
+  function tazeleme(dt) { if (dt > .1) return; perf.d[perf.n++] = dt; if (perf.n < 120) return; perf.n = 0; perf.T = Math.min(1 / 28, Math.max(1 / 60, perf.d.slice().sort()[30])); } // menüde ölçülen ekran hızı: 60, 48 ya da düşük güçte 30
+  function yeniYaris() { if (perf.tum >= 8 && perf.iyi / perf.tum > .95 && set.autoLevel > 0 && --perf.bekle < 0) ctx.save({ autoLevel: set.autoLevel - 1 }); Object.assign(perf, { n: 0, skip: 5, kotu: 0, once: 0, iyi: 0, tum: 0, dur: false }); }
+  function watch(dt) {
+    if (set.quality !== 'auto' || q.has('q') || dt > .25) return; if (perf.skip > 0) { perf.skip -= dt; return; } perf.d[perf.n++] = dt; if (perf.n < 120) return; perf.n = 0;
+    let gec = 0, top = 0; for (const x of perf.d) { top += x; if (x > perf.T * 1.35) gec++; } gec /= 120; perf.tum++; if (gec < .03) perf.iyi++;
+    if (perf.once) { const o = perf.once; perf.once = 0; if (top > o * .92) { perf.dur = true; ctx.save({ autoLevel: set.autoLevel - 1 }); return; } }
+    if (perf.dur) return; if (gec <= .12) { perf.kotu = 0; return; } if (++perf.kotu < 2 || set.autoLevel >= 3) return;
+    perf.kotu = 0; perf.once = top; perf.skip = 1.5; perf.bekle = perf.ceza = Math.min(8, perf.ceza * 2 || 1); ctx.save({ autoLevel: set.autoLevel + 1 });
+  }
 
   async function start(o) {
-    if (starting) return; starting = true; app.endRace(); hud.stop(); go('loading', o); app.renderer.clear();
+    if (starting) return; starting = true; if (!TRACK_IDS.includes(o.trackId)) o = { ...o, trackId: 'col' };
     try {
+      app.endRace(); hud.stop(); go('loading', o); app.renderer.clear();
       const pick = o.ghostPick ?? 'off'; let ghost = null; if (pick !== 'off') { ghost = await Promise.race([pick === 'mine' ? store.myGhost(o.trackId, o.mode) : store.ghost(o.trackId, o.mode), wait(4000).then(() => null)]).catch(() => null); if (!ghost) ctx.toast(pick === 'mine' ? 'Bu pistte henüz hayaletin yok' : 'Tabloda henüz hayalet yok'); }
       await nextFrame(); await nextFrame(); clearShowroom();
       const g = app.startRace({ trackId: o.trackId, mode: o.mode, character: set.char ?? 'zipir', playerName: store.player?.name ?? 'Sen', difficulty: o.difficulty ?? 1, ghost, ghostPick: pick, laps: LAPS });
       go('loading', o); cur.classList.remove('enter'); g.paused = true; // gölgelendiriciler hazır olana dek geri sayım başlamasın
       await Promise.race([app.renderer.compileAsync(g.scene, g.camera).catch(() => {}), wait(5000)]); try { g.visual(1e-3, 1); g.render(); } catch (e) { console.error(e); } await nextFrame();
-      if (app.game !== g) return; clear(); if (document.hidden) { app.pause(true); showPause(); } else { g.paused = false; cover.classList.remove('go'); void cover.offsetWidth; cover.classList.add('go'); } perf.skip = 5; perf.t = perf.n = 0;
+      if (app.game !== g) return; clear(); if (document.hidden) { app.pause(true); showPause(); } else { app.pause(false); cover.classList.remove('go'); void cover.offsetWidth; cover.classList.add('go'); } yeniYaris();
     } catch (e) { console.error('[yarış açılışı]', e); app.endRace(); go('menu'); ctx.toast('Pist açılamadı, yeniden dene'); } finally { starting = false; }
   }
   let warmN = 0; function portraits() { const s = showroom(); if (ctx.portraitQ.length) { const [id, cb] = ctx.portraitQ.shift(); cb(s.thumb(id)); } else if (!app.game && s.ready && ++warmN % 12 === 0) { const c = CHARACTERS.find(c => !s.hasThumb(c.id)); if (c) s.thumb(c.id); } } // boş zamanda portreleri hazırla, yarış sonu takılmasın
@@ -63,7 +76,7 @@ export function createUI(app) {
     update(dt, game) { if (ctx.portraitQ.length) portraits(); hud.update(dt, game); if (!app.perf) watch(dt); },
     raceEnd(result, game) { if (app.game !== game) return; hud.root.hidden = true; go('result', { res: result, game }); if (cur.classList.contains('isrec')) ctx.sfx('record'); },
     showPause,
-    idle(dt) { ctx.tick?.(); if (app.game || starting) return; portraits(); if (onShow && room) room.render(dt, set.calm); },
+    idle(dt) { ctx.tick?.(); if (!app.game && !starting) tazeleme(dt); if (app.game || starting) return; portraits(); if (onShow && room) room.render(dt, set.calm); },
     go, ctx,
   };
 }

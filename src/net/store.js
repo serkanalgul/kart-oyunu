@@ -1,6 +1,6 @@
 // Kayıtlar: önce telefonda (localStorage), ayarlıysa ortak tabloda (Supabase RPC, düz fetch). Bağlantı yoksa koşular kuyrukta bekler.
 import { config } from './config.js';
-const K = { players: 'nt.players', me: 'nt.me', settings: 'nt.settings', runs: 'nt.runs', ghosts: 'nt.ghosts.', queue: 'nt.queue', board: 'nt.board' }, TIMEOUT = 8000, GHOST_MAX = 61440;
+const K = { players: 'nt.players', me: 'nt.me', settings: 'nt.settings', runs: 'nt.runs', ghosts: 'nt.ghosts.', queue: 'nt.queue', board: 'nt.board' }, TIMEOUT = 4000, GHOST_MAX = 61440;
 const mem = new Map(); // gizli sekmede localStorage yazılamazsa oturum boyunca bellekte
 function read(k, d) { try { const s = mem.has(k) ? mem.get(k) : localStorage.getItem(k); return s == null ? d : JSON.parse(s) ?? d; } catch { return d; } }
 function write(k, v) { const s = JSON.stringify(v); try { localStorage.setItem(k, s); mem.delete(k); return true; } catch { mem.set(k, s); return false; } }
@@ -20,6 +20,8 @@ async function rpc(fn, body) {
     if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); store.online = true; return j;
   } catch (e) { store.online = false; throw e; } finally { clearTimeout(t); }
 }
+/** Bozuk kayıtları eler */
+const kosular = () => Object.fromEntries(Object.entries(obj(read(K.runs, {}))).filter(([, r]) => r && Number.isFinite(r.time) && r.time > 0));
 const runKey = (norm, track, mode) => `${norm}|${track}|${mode}`;
 let flushing = Promise.resolve();
 
@@ -37,24 +39,24 @@ export const store = {
     if (!r && old && old.pin !== pin) return { ok: false, error: 'pin' };
     if (r?.name) name = r.name; else if (old) name = old.name;
     all[norm] = { name, pin, synced: !!r || !!old?.synced }; write(K.players, all); write(K.me, norm); this.player = { name, pin };
-    if (r?.bests) { const runs = obj(read(K.runs, {})); for (const b of r.bests) { const k = runKey(norm, b.track, b.mode); if (!(runs[k]?.time <= b.time)) runs[k] = { time: b.time, laps: b.laps, characterId: b.character }; } write(K.runs, runs); this.requeue(norm, r.bests); this.flush(); }
+    if (r?.bests) { const runs = kosular(); for (const b of r.bests) { const k = runKey(norm, b.track, b.mode); if (!(runs[k]?.time <= b.time)) runs[k] = { time: b.time, laps: b.laps, characterId: b.character }; } write(K.runs, runs); this.requeue(norm, r.bests); this.flush(); }
     return { ok: true, name, new: r ? !!r.new : !old, offline: !r };
   },
   logout() { this.player = null; drop(K.me); },
   /** Çevrimdışı yapılmış ya da ortak tablo sonradan açılmışsa eksik rekorları kuyruğa koyar */
-  requeue(norm, bests) { const runs = obj(read(K.runs, {})), q = obj(read(K.queue, {})); for (const k in runs) { const [n, track, mode] = k.split('|'); if (n !== norm) continue; const s = bests.find(b => b.track === track && b.mode === mode); if (!s || runs[k].time < s.time) q[k] = 1; } write(K.queue, q); },
+  requeue(norm, bests) { const runs = kosular(), q = obj(read(K.queue, {})); for (const k in runs) { const [n, track, mode] = k.split('|'); if (n !== norm) continue; const s = bests.find(b => b.track === track && b.mode === mode); if (!s || runs[k].time < s.time) q[k] = 1; } write(K.queue, q); },
 
   /** Kişisel en iyi: {time, laps, characterId} | null */
-  best(trackId, mode = 'race') { return this.player ? obj(read(K.runs, {}))[runKey(normName(this.player.name), trackId, mode)] ?? null : null; },
+  best(trackId, mode = 'race') { return this.player ? kosular()[runKey(normName(this.player.name), trackId, mode)] ?? null : null; },
   /** Bu telefondaki tablo */
-  localBoard(trackId, mode) { const runs = obj(read(K.runs, {})), pl = obj(read(K.players, {})), out = []; for (const k in runs) { const [n, t, m] = k.split('|'); if (t === trackId && m === mode) out.push({ name: pl[n]?.name ?? n, time: runs[k].time, characterId: runs[k].characterId, laps: runs[k].laps, me: this.isMe(n) }); } return out.sort((a, b) => a.time - b.time); },
+  localBoard(trackId, mode) { const runs = kosular(), pl = obj(read(K.players, {})), out = []; for (const k in runs) { const [n, t, m] = k.split('|'); if (t === trackId && m === mode) out.push({ name: pl[n]?.name ?? n, time: runs[k].time, characterId: runs[k].characterId, laps: runs[k].laps, me: this.isMe(n) }); } return out.sort((a, b) => a.time - b.time); },
   isMe(name) { return !!this.player && normName(name) === normName(this.player.name); },
 
   /** result: Game.result(). → {ok, local, improved, prev, rank, total, leader, queued} */
   async submit(res) {
     const out = { ok: true, local: true, improved: false, prev: null, rank: null, total: null, leader: null, queued: false };
     if (!this.player || !(res?.time > 0)) return { ...out, ok: false };
-    const mode = res.mode === 'time' ? 'time' : 'race', k = runKey(normName(this.player.name), res.trackId, mode), runs = obj(read(K.runs, {})), prev = runs[k];
+    const mode = res.mode === 'time' ? 'time' : 'race', k = runKey(normName(this.player.name), res.trackId, mode), runs = kosular(), prev = runs[k];
     out.prev = prev?.time ?? null; out.improved = !prev || res.time < prev.time;
     if (out.improved) { runs[k] = { time: res.time, laps: res.lapTimes, characterId: res.characterId, at: Date.now() }; write(K.runs, runs); this.saveGhost(k, validGhost(res.ghost)); }
     const rank = b => { const i = b.findIndex(r => r.me); out.rank = i + 1 || null; out.total = b.length; out.leader = b[0]?.time ?? null; };
@@ -74,16 +76,17 @@ export const store = {
   async _flush() {
     const players = obj(read(K.players, {}));
     for (const k of Object.keys(obj(read(K.queue, {})))) {
-      const [n, track, mode] = k.split('|'), run = obj(read(K.runs, {}))[k], pl = players[n]; let done = !run || !pl;
+      const [n, track, mode] = k.split('|'), run = kosular()[k], pl = players[n]; let done = !run || !pl; if (pl?.pinHatali) continue;
       if (!done) {
         const body = { p_name: pl.name, p_pin: pl.pin, p_track: track, p_mode: mode, p_time: run.time, p_laps: run.laps, p_character: run.characterId, p_ghost: read(K.ghosts + k, null) };
         let r = await rpc('submit_run', body);
         if (r.error === 'player') { const l = await rpc('login_or_register', { p_name: pl.name, p_pin: pl.pin }); if (l.ok) r = await rpc('submit_run', body); else r = l; }
         if (r.ok && !pl.synced) { pl.synced = true; const all = obj(read(K.players, {})); if (all[n]) { all[n].synced = true; write(K.players, all); } }
         done = r.ok || ['track', 'mode', 'character', 'time', 'laps'].includes(r.error); // pin/locked/busy: kalsın, sonra yeniden denenir
+        if (r.error === 'pin') { pl.pinHatali = true; const all = obj(read(K.players, {})); if (all[n]) { all[n].pinHatali = true; write(K.players, all); } } // yeniden girişe dek deneme: yanlış PIN sayacı gerçek sahibi kilitliyor
         this.problem = r.ok ? null : r.error;
       }
-      if (done && obj(read(K.runs, {}))[k]?.time === run?.time) { const q = obj(read(K.queue, {})); delete q[k]; write(K.queue, q); }
+      if (done && kosular()[k]?.time === run?.time) { const q = obj(read(K.queue, {})); delete q[k]; write(K.queue, q); }
     }
   },
 
@@ -101,13 +104,13 @@ export const store = {
   /** Tablo liderinin hayaleti: {name, characterId, time, laps, data} | null */
   async ghost(trackId, mode = 'time') {
     if (this.configured) try { const g = this.toGhost(await rpc('get_ghost', { p_track: trackId, p_mode: mode })); if (g) return g; } catch {}
-    const runs = obj(read(K.runs, {})), pl = obj(read(K.players, {})); let best = null;
+    const runs = kosular(), pl = obj(read(K.players, {})); let best = null;
     for (const k in runs) { const [n, t, m] = k.split('|'); if (t !== trackId || m !== mode || best && runs[k].time >= best.time) continue; const data = validGhost(read(K.ghosts + k, null)); if (data) best = { name: pl[n]?.name ?? n, characterId: runs[k].characterId, time: runs[k].time, laps: runs[k].laps, data }; }
     return best;
   },
   /** Kendi en iyi koşunun hayaleti; telefonda yoksa tablodan */
   async myGhost(trackId, mode = 'time') {
-    if (!this.player) return null; const k = runKey(normName(this.player.name), trackId, mode), run = obj(read(K.runs, {}))[k], data = validGhost(read(K.ghosts + k, null));
+    if (!this.player) return null; const k = runKey(normName(this.player.name), trackId, mode), run = kosular()[k], data = validGhost(read(K.ghosts + k, null));
     if (run && data) return { name: this.player.name, characterId: run.characterId, time: run.time, laps: run.laps, data };
     if (this.configured) try { return this.toGhost(await rpc('get_ghost', { p_track: trackId, p_mode: mode, p_name: this.player.name })); } catch {}
     return null;

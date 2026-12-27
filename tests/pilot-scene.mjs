@@ -1,0 +1,4 @@
+// Arayüzsüz manzara taraması: node tests/pilot-scene.mjs <pist> <adet> [kaydırma m]
+import { start, OUT } from './pilot.mjs'; import fs from 'node:fs'; const [, , t, N = '15', off = '40'] = process.argv; const o = await start(`track=${t}&mode=time`, { skill: 1, useNitro: false }), p = o.p, L = []; await p.addStyleTag({ content: '#ui{visibility:hidden}' });
+for (let i = 0; i < +N; i++) { const s = await p.evaluate(({ i, N, off }) => { const g = __app.game, at = off + i * g.track.length / N; __go(40, g => g.player.dist >= at && g.phase === 'race'); g.render(); return Math.round(g.player.loc.s); }, { i, N: +N, off: +off }); const f = `${OUT}/sc-${t}-${i}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 88 }); L.push({ f, i: { s } }); }
+fs.writeFileSync(`${OUT}/sc-${t}.list.json`, JSON.stringify(L)); await o.close();

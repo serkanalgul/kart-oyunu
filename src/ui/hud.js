@@ -18,14 +18,14 @@ export function createHud(app, ctx) {
   const say = (t, kind = '', sec = 1.5) => { msg.textContent = t; msg.className = 'msg ' + kind; again(msg, 'in'); msgT = sec; };
 
   // ---- dokunma: tuşlar ekranın iki yanında; her parmak ayrı izlenir
-  const zones = [], P = new Map(), T = () => app.controls.touch; let steerZ = null, W = 1, H = 1;
+  const zones = [], P = new Map(), T = () => app.controls.touch; let steerZ = null, egik = null, W = 1, H = 1;
   function measure() { if (root.hidden) return; W = app.size.w; H = app.size.h; zones.length = 0; steerZ = null; const o = root.getBoundingClientRect(), loc = n => { const r = n.getBoundingClientRect(), a = app.toLocal(r.left, r.top), b = app.toLocal(r.right, r.bottom); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; };
     for (const [k, n] of [['drift', drift], ['nitro', nitro], ['item', item], ['brake', brake]]) { const r = loc(n); if (r.w) zones.push({ k, x: r.x, y: r.y, r: r.w / 2, slack: k === 'brake' ? 6 : 22 }); } const s = loc(steer); if (s.w) steerZ = { x: s.x, y: s.y, left: s.x < W / 2 }; }
   const hit = (x, y, only) => { let best = null, bd = 1e9; for (const z of zones) { if (only && !only.includes(z.k)) continue; const d = Math.hypot(x - z.x, y - z.y) - z.r; if (d < z.slack && d < bd) { bd = d; best = z.k; } } return best; };
   function apply() { const t = T(); let st = 0; const n = { drift: false, nitro: false, item: false, brake: false }; for (const p of P.values()) { if (p.k === 'steer') st = p.v; else n[p.k] = true; } t.steer = st; Object.assign(t, n); cls(aL, 'on', st < 0); cls(aR, 'on', st > 0); cls(drift, 'on', n.drift); cls(nitro, 'on', n.nitro); cls(item, 'on', n.item); cls(brake, 'on', n.brake); }
   const isSteer = (x, y) => steerZ && (steerZ.left ? x < W * .46 : x > W * .54) && y > H * .3;
   touch.addEventListener('pointerdown', e => { const { x, y } = app.toLocal(e.clientX, e.clientY), k = hit(x, y); if (k) P.set(e.pointerId, { k }); else if (isSteer(x, y)) P.set(e.pointerId, { k: 'steer', v: x < steerZ.x ? -1 : 1 }); else return; try { touch.setPointerCapture(e.pointerId); } catch {} apply(); });
-  touch.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const { x, y } = app.toLocal(e.clientX, e.clientY); if (p.k === 'steer') { const v = x < steerZ.x - (p.v > 0 ? 8 : -8) ? -1 : 1; if (v !== p.v) { p.v = v; apply(); } } else if (p.k === 'drift' || p.k === 'nitro') { const k = hit(x, y, ['drift', 'nitro']); if (k && k !== p.k) { p.k = k; apply(); } } }); // kaydırarak drift ↔ nitro
+  touch.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const { x, y } = app.toLocal(e.clientX, e.clientY); if (p.k === 'steer') { if (!steerZ) return; const v = x < steerZ.x - (p.v > 0 ? 8 : -8) ? -1 : 1; if (v !== p.v) { p.v = v; apply(); } } else if (p.k === 'drift' || p.k === 'nitro') { const k = hit(x, y, ['drift', 'nitro']); if (k && k !== p.k) { p.k = k; apply(); } } }); // kaydırarak drift ↔ nitro
   const up = e => { if (P.delete(e.pointerId)) apply(); }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) touch.addEventListener(t, up);
   const release = () => { P.clear(); app.controls.release?.(); apply(); }; for (const t of ['touchstart', 'touchmove', 'touchend']) touch.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   addEventListener('blur', release); document.addEventListener('visibilitychange', () => document.hidden && release());
@@ -36,7 +36,7 @@ export function createHud(app, ctx) {
 
   const H1 = { root, /** Duraklatmadan dönüş sayımı */ count(n) { count.classList.remove('in'); if (n) { count.textContent = n; count.className = 'count fast n' + n; again(count, 'in'); } }, measure() { measure(); drawMap(); }, release,
     start(g) {
-      this.stop(); game = g; c = {}; root.hidden = false; cum = 0; wrongT = 0; msgT = deltaT = 0; hadRoll = false; root.className = 'hud' + (ctx.set.mode === 'tilt' ? ' tilt' : '') + (ctx.set.lefty ? ' lefty' : '') + (g.mode === 'time' ? ' solo' : '') + (g.opts.autopilot ? ' auto' : ''); plateT.textContent = '/' + g.karts.length; for (const n of [msg, delta, got, count, warn, wrong, drift, nitro, item, aL, aR, brake]) n.classList.remove('in', 'on', 'down', 'full', 'use', 'l1', 'l2', 'l3', 'ready', 'roll', 'hot', 'near'), n._s = {}; spd._s = {}; spd.classList.remove('hot');
+      this.stop(); game = g; egik = null; c = {}; root.hidden = false; cum = 0; wrongT = 0; msgT = deltaT = 0; hadRoll = false; root.className = 'hud' + (ctx.set.mode === 'tilt' ? ' tilt' : '') + (ctx.set.lefty ? ' lefty' : '') + (g.mode === 'time' ? ' solo' : '') + (g.opts.autopilot ? ' auto' : ''); plateT.textContent = '/' + g.karts.length; for (const n of [msg, delta, got, count, warn, wrong, drift, nitro, item, aL, aR, brake]) n.classList.remove('in', 'on', 'down', 'full', 'use', 'l1', 'l2', 'l3', 'ready', 'roll', 'hot', 'near'), n._s = {}; spd._s = {}; spd.classList.remove('hot');
       segs.replaceChildren(...Array.from({ length: g.laps }, () => el('div', null, el('i')))); fills = [...segs.children].map(s => s.firstChild); colors = g.karts.map(k => k.character?.color ?? '#fff'); icoBox.replaceChildren(); ref = g.opts.ghost?.laps?.length ? g.opts.ghost : ctx.best(g.track.id, g.mode); measure(); drawMap();
       const me = e => e.kart === g.player;
       offs = [bus.on('countdown', e => { count.textContent = e.n || 'Bas gaza!'; count.className = 'count' + (e.n ? ' n' + e.n : ' go'); again(count, 'in'); }),
@@ -47,7 +47,7 @@ export function createHud(app, ctx) {
     },
     stop() { for (const f of offs) f(); offs = []; game = null; root.hidden = true; release(); },
     update(dt, g) {
-      if (g !== game) this.start(g); const p = g.player, t = p.finished ? p.finishTime / 1000 : g.time;
+      if (g !== game) this.start(g); const eg = ctx.set.mode === 'tilt' && app.controls.tiltLive; if (eg !== egik) { egik = eg; root.classList.toggle('tilt', eg); measure(); } const p = g.player, t = p.finished ? p.finishTime / 1000 : g.time;
       text(plateN, 'pl', p.place); const lap = Math.min(g.laps, Math.max(0, p.lap) + 1); text(lapT, 'lap', `Tur ${lap}/${g.laps}`);
       const ds = Math.floor(t * 10); if (c.ds !== ds) { c.ds = ds; const m = Math.floor(ds / 600), s = Math.floor(ds / 10) % 60; const v = [m, ':', Math.floor(s / 10), s % 10, '.', ds % 10]; for (let i = 0; i < 6; i++) if (i !== 1 && i !== 4 && c['t' + i] !== v[i]) { c['t' + i] = v[i]; cells[i].textContent = v[i]; } }
       const prog = Math.max(0, p.dist / g.track.length); for (let i = 0; i < fills.length; i++) { const f = Math.round(Math.min(1, Math.max(0, prog - i)) * 80); if (c['f' + i] !== f) { c['f' + i] = f; fills[i].style.transform = `scaleX(${f / 80})`; } }
