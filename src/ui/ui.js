@@ -69,7 +69,7 @@ export function createUI(app) {
       await nextFrame(); await nextFrame(); clearShowroom(); room?.clearPod();
       const g = app.startRace({ trackId: o.trackId, mode: o.mode, character: set.char ?? 'zipir', playerName: store.player?.name ?? 'Sen', difficulty: o.difficulty ?? 1, ghost, ghostPick: pick, laps: LAPS, cup: o.cup });
       go('loading', o); cur.classList.remove('enter'); g.paused = true; // gölgelendiriciler hazır olana dek geri sayım başlamasın
-      await Promise.race([app.renderer.compileAsync(g.scene, g.camera).catch(() => {}), wait(5000)]); try { g.visual(1e-3, 1); g.render(); } catch (e) { console.error(e); } await nextFrame();
+      await Promise.race([app.renderer.compileAsync(g.scene, g.camera).catch(() => {}), wait(5000)]); try { g.visual(1e-3, 1); g.warm(); g.render(); } catch (e) { console.error(e); } await nextFrame();
       if (app.game !== g) return; clear(); if (document.hidden) { app.pause(true); showPause(); } else { app.pause(false); cover.classList.remove('go'); void cover.offsetWidth; cover.classList.add('go'); } yeniYaris();
     } catch (e) { console.error('[yarış açılışı]', e); ctx.cup = null; app.endRace(); go('menu'); ctx.toast('Pist açılamadı, yeniden dene'); } finally { starting = false; }
   }

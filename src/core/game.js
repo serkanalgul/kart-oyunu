@@ -46,6 +46,12 @@ export class Game {
     this.ghost?.update(this.time, dt, this.player.view.pos); this.chase.update(dt, this.player.view); this.items.update(dt); this.fx.update(dt); this.world.update(dt, { camera: this.camera, player: this.player, time: this.elapsed });
     const s = this.world.sun; if (s) { const p = this.player.view.pos; const h = this.player.view.heading, o = 12; s.target.position.set(p.x + Math.sin(h) * o, p.y, p.z + Math.cos(h) * o); s.position.copy(s.target.position).addScaledVector(this.world.sunDir, 80); }
   }
+  /** Yükleme ekranında bir kez: gizli ya da görüş dışı her şeyi çizdirir. Yoksa parça ve gölgelendiriciler ilk göründükleri anda yüklenir ve yarış takılır. */
+  warm() {
+    const back = []; this.scene.traverse(o => { const d = o.geometry?.drawRange, r = { o, visible: o.visible, culled: o.frustumCulled, count: o.count, range: d?.count }; back.push(r); o.visible = true; o.frustumCulled = false;
+      if (o.isInstancedMesh && o.count === 0 && o.instanceMatrix.count > 0) o.count = 1; if (d && d.count === 0) d.count = 3; });
+    try { this.render(); } finally { for (const r of back.reverse()) { r.o.visible = r.visible; r.o.frustumCulled = r.culled; if (r.count !== undefined) r.o.count = r.count; if (r.range !== undefined) r.o.geometry.drawRange.count = r.range; } }
+  }
   render() { this.world.render ? this.world.render(this.renderer, this.scene, this.camera) : this.renderer.render(this.scene, this.camera); }
   resize(w, h) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   dispose() { this.chase.dispose(); this.items.dispose(); this.fx.dispose(); this.ghost?.dispose(); this.models.forEach(m => m.dispose()); this.world.sun?.shadow?.map?.dispose(); this.world.sun?.dispose?.(); this.world.dispose(); this.scene.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material ?? [])) { for (const v of Object.values(m)) if (v?.isTexture && !v.userData.shared) v.dispose(); m.dispose?.(); } }); this.renderer.renderLists.dispose(); }
