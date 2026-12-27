@@ -36,7 +36,6 @@ export function sfxFactory(D, K) {
     drift2: () => mk(.38, [sw(780, 1240, .05, .34, .1, { wave: 'tri', a: .006 }), .6], [I.glock(87, .2), .45, .02], [ns(5000, 8000, .2, .05), .2]),
     drift3: () => mk(.5, [sw(980, 1660, .05, .4, .13, { wave: 'saw', a: .006 }), .4], [I.glock(90, .3), .5, .02], [I.glock(95, .3), .4, .07], [ns(5000, 9000, .3, .08), .3]),
     // toplama
-    orb: () => mk(.34, [I.glock(81, .2), .8], [sw(880, 1320, .02, .12, .04, { wave: 'tri' }), .22]),
     capsule: () => mk(.6, ...[0, .012, .03, .055, .09, .13].map((t, i) => [modal(1900 + ((i * 677) % 1900), [[1, .7, .05], [1.37, .5, .035], [2.21, .3, .02]], .25), .5 - i * .05, t]), [ns(5200, 7800, .3, .06, { mode: 'hp', q: .6 }), .55], [sw(330, 760, .06, .26, .08, { wave: 'tri', a: .01 }), .42]),
     tick: () => mk(.06, [modal(1180, [[1, 1, .012], [2.4, .5, .008]], .06, { click: .3 })]),
     itemGet: () => mk(.6, ...arp(I.marimba, [76, 81], .07, .25, .8), [I.glock(93, .4), .5, .14], [I.glock(88, .4), .3, .14]),
@@ -59,9 +58,13 @@ export function sfxFactory(D, K) {
     carp: () => mk(.5, [sw(1400, 220, .05, .4, .11, { wave: 'saw', vib: .35, vr: 48, drive: 1 }), .6], [ns(5000, 1800, .3, .06), .5]),
     miknatis: () => mk(1, ...[0, .13, .26, .39].map((t, i) => [sw(180 + i * 60, 420 + i * 120, .06, .2, .07, { wave: 'tri', a: .02 }), .5, t]), [sub({ f: 110, dur: .8, voices: 3, det: 20, fc: 500, fe: 1.6, fa: .7, fd: .2, a: .08, trem: .6, tr: 15, r: .1 }), .45]),
     darbe: () => mk(.75, [sw(420, 95, .06, .4, .12, { drive: 1 }), 1], [ns(2400, 500, .35, .08, { q: .6 }), .8], ...[0, .1, .2, .3].map((t, i) => [modal(1300 - i * 150, [[1, .5, .05], [2.7, .2, .03]], .2), .28, .12 + t])),
+    zipla: () => mk(.8, [sw(150, 880, .09, .55, .2, { wave: 'tri', a: .006, vib: .14, vr: 21 }), .8], [sw(300, 1500, .1, .4, .12, { a: .01, vib: .1, vr: 21 }), .3], [ns(900, 4200, .35, .1, { a: .03, q: 1 }), .35, .04]),
+    davul: () => mk(1.2, ...[[0, 1], [.2, .75], [.29, .9]].flatMap(([t, g]) => [[sw(150, 52, .05, .7, .2, { drive: 1 }), g, t], [ns(1300, 300, .12, .03, { q: .7 }), g * .6, t]]), [modal(390, [[1, .5, .07], [1.6, .35, .05], [2.3, .2, .03]], .3), .4, .29]),
+    nazar: () => mk(1, ...arp(I.glock, [81, 86, 88, 93], .05, .4, .5), [sw(700, 1150, .2, .7, .25, { a: .08, vib: .04, vr: 9 }), .35], [ns(5200, 7800, .5, .14, { a: .06, q: .8 }), .2]),
+    parasut: () => mk(.9, [ns(500, 2600, .5, .14, { a: .05, q: .9, sweep: .18 }), .9], [sw(160, 70, .04, .3, .09, { drive: .7 }), .9, .2], [ns(3200, 1200, .25, .05, { q: .7 }), .6, .2]),
     fisek: () => mk(.9, [sw(500, 1700, .2, .4, .12, { a: .01 }), .2], [ns(2600, 500, .5, .1, { mode: 'lp', q: .6 }), .7, .4], ...Array.from({ length: 6 }, (_, i) => [ns(4500, 4000, .04, .008, { q: 2 }), .28, .5 + i * .05])),
   };
-  const PEAK = { move: .35, type: .3, tick: .4, select: .6, back: .5, error: .45, count: .75, go: .9, lap: .7, lastlap: .85, posup: .5, posdown: .45, fanfare: .9, finish: .8, cheer: .6, jump: .5, land: .8, wall: .85, bump: .75, boost: .75, nitroOn: .8, nitroOff: .4, pop: .6, drift1: .42, drift2: .46, drift3: .52, orb: .5, capsule: .7, itemGet: .65, turbo: .8, fuze: .75, patla: .95, kalkan: .6, blok: .75, yag: .7, kay: .6, simsek: .95, takla: .55, taklaIn: .65, kalkis: .85, bip: .4, medal: .7, record: .85, podium: .85, wall2: .85, wall3: .85, bump2: .75, bump3: .75, carp: .65, miknatis: .65, darbe: .9, fisek: .55 };
+  const PEAK = { move: .35, type: .3, tick: .4, select: .6, back: .5, error: .45, count: .75, go: .9, lap: .7, lastlap: .85, posup: .5, posdown: .45, fanfare: .9, finish: .8, cheer: .6, jump: .5, land: .8, wall: .85, bump: .75, boost: .75, nitroOn: .8, nitroOff: .4, pop: .6, drift1: .42, drift2: .46, drift3: .52, capsule: .7, itemGet: .65, turbo: .8, fuze: .75, patla: .95, kalkan: .6, blok: .75, yag: .7, kay: .6, simsek: .95, takla: .55, taklaIn: .65, kalkis: .85, bip: .4, medal: .7, record: .85, podium: .85, wall2: .85, wall3: .85, bump2: .75, bump3: .75, carp: .65, miknatis: .65, zipla: .7, davul: .95, nazar: .6, parasut: .7, darbe: .9, fisek: .55 };
 
   // ---- döngüler: kısa çapraz geçişle dikişsiz
   const loopify = (x, xf = .12) => { const m = Math.round(xf * SR), n = x.length - m, o = x.slice(0, n); for (let i = 0; i < m; i++) { const t = i / m; o[i] = x[i] * Math.sqrt(t) + x[n + i] * Math.sqrt(1 - t); } return o; };

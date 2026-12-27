@@ -47,8 +47,8 @@ world/road.js, world/basic.js, core/terrain.js ortak araçtır (şef); eksikse k
 countdown{n:3,2,1,0} go lap{kart,lap,time} finish{kart,time,place} position{kart,from,to} · drift:start/level{level}/end{level} boost{kart,source:pad|drift|slip|land|item,time} nitro:start/stop · wall{impact} bump{kart,other,impact} jump land{impact,air} · hit{kart,kind} shield:block{kart,kind} · item:box{kart,pos} item:get{kart,item} item:use{kart,item} orb{kart,pos} explode{pos} oil:place{pos} lightning{by,targets} (item*, orb, explode, oil, lightning olaylarını güçler ajanı yayar)
 
 ## Oyunun kuralları
-Gaz otomatik. 3 tur, 7 rakip. Drift 3 kademe → mini hızlanma + nitro dolumu. Nitro tuşu basılı tutulur. Enerji küreleri nitro doldurur. Kutular: altıgen parlak "sürpriz kapsül". Zamana karşı modunda rakip/kutu yok, hayalet var.
-Güçler: turbo (ani hız), fuze (öndekini kovalayan havai fişek roketi), kalkan (balon), yag (arkaya sızan çay/yağ gölü), simsek (öndekileri yavaşlatır), miknatis (öndekine çeker + küreleri toplar).
+Gaz otomatik. 3 tur, 7 rakip. Drift 3 kademe → mini hızlanma + nitro dolumu. Nitro tuşu basılı tutulur. Nitro yalnız drift yaptıkça (ve havada şovla) dolar; toplanan küre yok. Kutular: altıgen parlak "sürpriz kapsül". Zamana karşı modunda rakip/kutu yok, hayalet var.
+Güçler: turbo (ani hız), fuze (öndekini kovalayan havai fişek roketi), kalkan (balon), yag (arkaya sızan çay/yağ gölü), simsek (öndekileri yavaşlatır), miknatis (öndekine çeker), yay (zıplatır), davul (yakındakileri savurur, gelen fişeği patlatır), nazar (saldırıyı sahibine çevirir), parasut (öndekini yavaşlatır).
 Karakterler core/config.js'te.
 
 ## Tur 2 eklemeleri

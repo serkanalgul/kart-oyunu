@@ -12,7 +12,7 @@ const SC = {
   hit: { t: 9, pre: `p.inv=0;p.shield=0;p.hit('fuze')`, n: 8, st: 4 }, yag: { t: 9, pre: `p.inv=0;p.shield=0;p.hit('yag')`, n: 6, st: 4 }, simsek: { t: 9, pre: `bus.emit('lightning',{by:p,targets:g.karts});p.inv=0;p.shield=0;p.hit('simsek')`, n: 8, st: 3 },
   shield: { t: 9, pre: `p.inv=0;p.shield=3;p.hit('fuze')`, n: 6, st: 3 },
   explode: { t: 9, pre: `{const v=g.track.pointAt(p.loc.s+24,0,.6);bus.emit('explode',{pos:v})}`, n: 8, st: 4 },
-  box: { t: 9, pre: `{const v=g.track.pointAt(p.loc.s+3,p.loc.lat,1.1);bus.emit('item:box',{kart:p,pos:v})}`, n: 8, st: 3 }, orb: { t: 9, pre: `{const v=g.track.pointAt(p.loc.s+2,p.loc.lat,.8);bus.emit('orb',{kart:p,pos:v})}`, n: 6, st: 2 },
+  box: { t: 9, pre: `{const v=g.track.pointAt(p.loc.s+3,p.loc.lat,1.1);bus.emit('item:box',{kart:p,pos:v})}`, n: 8, st: 3 },
   offroad: { t: 8, each: `{const L=p.loc,f=(L.half+3-L.lat)*.25;p.pos.x+=L.rx*f;p.pos.z+=L.rz*f}`, n: 6, st: 6 },
   wall: { t: 8, each: `{const L=p.loc,f=i<8?(L.limit-L.lat)*.3:.05;p.pos.x+=L.rx*f;p.pos.z+=L.rz*f;p.vel.x+=L.rx*(i==8?7:.6);p.vel.z+=L.rz*(i==8?7:.6)}`, n: 8, st: 4 }, bump: { t: 9, pre: `bus.emit('bump',{kart:p,other:{view:{pos:p.view.pos.clone().add(p.up.clone().set(1.5,0,.8))},vel:p.vel},impact:7})`, n: 6, st: 2 },
   jump: { t: 8, pre: `p.grounded=false;p.vy=9;p.airTime=0;p.pos.y+=.1;bus.emit('jump',{kart:p})`, n: 8, st: 7 },

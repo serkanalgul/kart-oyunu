@@ -19,7 +19,7 @@ export class Game {
     this.drivers = this.karts.map((k, i) => k.isPlayer ? null : createDriver(k, this, { skill: .55 + .45 * (1 - i / 7), seed: 11 + i * 7 })); this.autoDriver = createDriver(this.player, this, { skill: 1, seed: 5 });
     this.models = this.karts.map(k => { const m = createKartModel(k.character, { quality: this.quality, isPlayer: k.isPlayer }); this.scene.add(m.root); k.model = m; k.view = { pos: new THREE.Vector3(), heading: 0, kart: k }; return m; });
     this.recorder = new GhostRecorder(this.player); this.ghost = opts.ghost ? new GhostPlayer(opts.ghost, this) : null;
-    this.items = this.mode === 'race' ? createItems(this) : createItems(this, { orbsOnly: true }); this.fx = createFx(this); this.chase = new ChaseCamera(this.camera);
+    this.items = this.mode === 'race' ? createItems(this) : createItems(this, { solo: true }); this.fx = createFx(this); this.chase = new ChaseCamera(this.camera);
     if (this.world.sun) { const s = this.world.sun; s.castShadow = this.quality !== 'low'; s.shadow.mapSize.set(1024, 1024); const c = s.shadow.camera; c.left = c.bottom = -28; c.right = c.top = 28; c.near = 1; c.far = 160; s.shadow.bias = -.0006; s.shadow.normalBias = .04; }
     this.ranks(); this.interp(1);
   }

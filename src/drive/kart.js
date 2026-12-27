@@ -23,7 +23,7 @@ export class Kart {
     const t = this.track; t.pointAt(s, lat, 0, this.pos); this.prev.copy(this.pos); this.vel.set(0, 0, 0);
     const f = t.frameAt(s); this.heading = this.prevHeading = f.heading; t.locate(this.pos.x, this.pos.z, -1, this.loc);
     this.dist = t.deltaS(0, this.loc.s); this.lap = 0; this.lapTimes = []; this.lapStart = 0; this.finished = false; this.finishTime = null; this.place = 1;
-    Object.assign(this, { speed: 0, side: 0, vy: 0, grounded: true, airTime: 0, steer: 0, yawRate: 0, drifting: 0, driftTime: 0, driftLevel: 0, slipAngle: 0, boostTime: 0, boostPower: 1, nitro: 0.3, nitroOn: false, offroad: false, slip: 0, slipping: false, stun: 0, stunMax: 1, spin: 0, shield: 0, slow: 0, inv: 0, magnet: 0, item: null, itemRoll: 0, wrongWay: false, bumpCd: 0,
+    Object.assign(this, { speed: 0, side: 0, vy: 0, grounded: true, airTime: 0, steer: 0, yawRate: 0, drifting: 0, driftTime: 0, driftLevel: 0, slipAngle: 0, boostTime: 0, boostPower: 1, nitro: 0.3, nitroOn: false, offroad: false, slip: 0, slipping: false, stun: 0, stunMax: 1, spin: 0, shield: 0, slow: 0, inv: 0, magnet: 0, nazar: 0, chute: 0, item: null, itemRoll: 0, wrongWay: false, bumpCd: 0,
       pitch: 0, accelG: 0, latG: 0, wallT: 0, wallDir: 0, stuck: 0, _drift: false, _arm: false, trick: 0, trickDir: 0, _trickRate: 0, _wait: true, _raw: false, _press: 9, _exit: 0, _pad: null });
   }
   get lapDist() { return this.dist; }
@@ -32,6 +32,8 @@ export class Kart {
   /** Güçlerden gelen darbe. true: etkilendi */
   hit(kind, stun = 1.1) { if (this.inv > 0 || this.finished) return false; if (this.shield > 0) { this.shield = 0; this.inv = 0.6; bus.emit('shield:block', { kart: this, kind }); return false; }
     this.stun = this.stunMax = stun; this.inv = stun + 1.4; this.boostTime = 0; this.trick = this.trickDir = 0; this.endDrift(false); this.vel.multiplyScalar(0.4); bus.emit('hit', { kart: this, kind }); return true; }
+  /** Yerden zıplatır (Zıpzıp) */
+  leap(vy) { if (!this.grounded) { this.vy = Math.max(this.vy, vy * 0.7); return; } this.grounded = false; this.airTime = 0; this.vy = vy; bus.emit('jump', { kart: this }); }
   endDrift(reward) { if (!this.drifting) return; const l = this.driftLevel; if (reward && l > 0) { this.boost(T.driftBoost[l - 1], 0.75 + l * 0.12, 'drift'); this.addNitro(T.driftNitro[l - 1]); } bus.emit('drift:end', { kart: this, level: reward ? l : 0 }); this.drifting = 0; this.driftTime = 0; this.driftLevel = 0; this._exit = T.driftExit; this._arm = false; }
   /** Pistin ortasına, yola bakarak geri koyar (tıkanma son çaresi) */
   respawn() { const t = this.track, L = this.loc, lat = clamp(L.lat, -L.half * 0.5, L.half * 0.5); t.pointAt(L.s, lat, 0, this.pos); this.prev.copy(this.pos); this.heading = this.prevHeading = L.heading; this.vel.set(L.tx * 8, 0, L.tz * 8); this.vy = 0; this.grounded = true; this.trick = this.trickDir = 0; this.stuck = 0; this.wallT = 0; this.yawRate = 0; this.inv = Math.max(this.inv, 1); }
@@ -39,7 +41,7 @@ export class Kart {
   step(dt, active = true) {
     const inp = this.input, t = this.track, L = this.loc; this.prev.copy(this.pos); this.prevHeading = this.heading;
     this.boostTime = Math.max(0, this.boostTime - dt); this.stun = Math.max(0, this.stun - dt); this.shield = Math.max(0, this.shield - dt); this.slow = Math.max(0, this.slow - dt); this.inv = Math.max(0, this.inv - dt);
-    this.bumpCd = Math.max(0, this.bumpCd - dt); this.magnet = Math.max(0, this.magnet - dt); this.wallT = Math.max(0, this.wallT - dt); this._exit = Math.max(0, this._exit - dt);
+    this.bumpCd = Math.max(0, this.bumpCd - dt); this.magnet = Math.max(0, this.magnet - dt); this.nazar = Math.max(0, this.nazar - dt); this.chute = Math.max(0, this.chute - dt); this.wallT = Math.max(0, this.wallT - dt); this._exit = Math.max(0, this._exit - dt);
     const u = this.stun / this.stunMax; this.spin = u > 0 ? TAU * 2 * u * u : 0; // görsel: çarpılınca iki tur, yavaşlayarak
     const rawSteer = clamp(+inp.steer || 0, -1, 1); this.steer = damp(this.steer, rawSteer, T.steerResp, dt);
     let fx = Math.sin(this.heading), fz = Math.cos(this.heading);
@@ -57,12 +59,12 @@ export class Kart {
     if (canDrive && this._arm && !this.drifting && this.grounded && v > T.driftMinSpeed && Math.abs(rawSteer) > 0.25) { this.drifting = Math.sign(rawSteer); this.driftTime = 0; this.driftLevel = 0; this._age = 0; this._exit = 0; bus.emit('drift:start', { kart: this }); }
     if (this.drifting && (!inp.drift || v < T.driftMinSpeed * 0.7)) this.endDrift(v >= T.driftMinSpeed * 0.7);
     const into = this.steer * this.drifting; // +1: viraj içine, -1: dışına
-    if (this.drifting && this.grounded) { this._age += dt; this.driftTime += dt * (0.8 + 0.4 * Math.max(0, into)); let l = 0; while (l < 3 && this.driftTime > T.driftLevels[l]) l++; if (l > this.driftLevel) { this.driftLevel = l; bus.emit('drift:level', { kart: this, level: l }); } }
+    if (this.drifting && this.grounded) { this._age += dt; this.driftTime += dt * (0.8 + 0.4 * Math.max(0, into)); if (!this.nitroOn && !this.offroad) this.addNitro(T.driftFill * dt); let l = 0; while (l < 3 && this.driftTime > T.driftLevels[l]) l++; if (l > this.driftLevel) { this.driftLevel = l; bus.emit('drift:level', { kart: this, level: l }); } }
 
     // --- hız
     const wasNitro = this.nitroOn; this.nitroOn = canDrive && !!inp.nitro && this.nitro > 0 && (wasNitro || this.nitro > 0.05); if (this.nitroOn) this.nitro = Math.max(0, this.nitro - T.nitroDrain * dt);
     if (this.nitroOn !== wasNitro) { if (this.nitroOn && v > 5) v += T.nitroKick; bus.emit(this.nitroOn ? 'nitro:start' : 'nitro:stop', { kart: this }); }
-    const boosting = this.boostTime > 0; let top = this.top; if (this.slow > 0) top *= 0.62; if (this.offroad && !boosting) top *= this.nitroOn ? T.offroadNitro : T.offroad;
+    const boosting = this.boostTime > 0; let top = this.top; if (this.slow > 0) top *= 0.62; if (this.chute > 0) top *= T.chuteTop; if (this.offroad && !boosting) top *= this.nitroOn ? T.offroadNitro : T.offroad;
     if (this.slipping) top += T.slipTop; if (boosting) top += T.boostSpeed * this.boostPower; if (this.nitroOn) top += T.nitroSpeed * (boosting ? 0.45 : 1);
     top *= 1 - (this.drifting ? T.driftSlow : T.cornerScrub * this.steer * this.steer);
     top -= clamp((L.slope || 0) * Math.sign(v), -0.2, 0.2) * T.slopeEffect;

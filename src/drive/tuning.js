@@ -8,7 +8,7 @@ export const T = {
   grip: 8.5, driftGrip: 5.2, driftGripStart: 2.4, surface: { asfalt: 1, toprak: 0.92, kar: 0.84 },
   // drift: dönüş = taban + direksiyon * aralık (en az driftMin). Dışa kırınca açılır, içe kırınca daralır
   driftMinSpeed: 15, driftBase: 1.12, driftSteer: 0.78, driftMin: 0.34, driftSlow: 0.02, driftExit: 0.4,
-  driftLevels: [0.7, 1.6, 2.7], driftBoost: [0.42, 0.85, 1.4], driftNitro: [0.12, 0.24, 0.42],
+  driftLevels: [0.7, 1.6, 2.7], driftBoost: [0.42, 0.85, 1.4], driftNitro: [0.05, 0.12, 0.2], driftFill: 0.24, // drift sürerken saniyede dolan nitro, bırakınca kademe ödülü
   boostSpeed: 13, boostAccel: 46,
   nitroSpeed: 12, nitroDrain: 0.34, nitroAccel: 40, nitroKick: 2.5,
   offroad: 0.62, offroadNitro: 0.85, offroadDecel: 17,
@@ -23,5 +23,6 @@ export const T = {
   slipDist: 16, slipWidth: 2.0, slipTime: 1.0, slipBoost: 0.9, slipTop: 1.6,
   // kart-kart: genişlik/boy (merkezler arası temas), itiş
   bumpW: 1.55, bumpL: 2.15, bumpPush: 0.4, bumpBounce: 1.3,
+  chuteTop: 0.7, // paraşüt takılıyken en yüksek hız çarpanı
   stuckTime: 0.8, respawnTime: 3.2,
 };

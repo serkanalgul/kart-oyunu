@@ -20,9 +20,8 @@ export function check(t) {
   // Nesneler: rampa iniş yeri ve kutular düz sayılır mı, şeritler yola sığıyor mu
   for (const r of t.ramps) { const m = turn(r.s - 25, r.s + r.len + 45); if (m > .016) errs.push(`rampa s=${r.s.toFixed(0)} virajda (eğrilik ${m.toFixed(3)})`); }
   for (const p of t.pads) { const f = t.frameAt(p.s); if (Math.abs(p.lat) + p.w / 2 > f.w / 2) errs.push(`hızlanma şeridi s=${p.s.toFixed(0)} yola sığmıyor`); }
-  for (const o of t.orbs) for (const l of [o.lat, o.latEnd ?? o.lat]) if (Math.abs(l) > t.frameAt(o.s).w / 2 - .8) errs.push(`küre çizgisi s=${o.s.toFixed(0)} yol dışında`);
   for (const b of t.boxes) for (const r of t.ramps) { const d = t.deltaS(r.s, b); if (d > -6 && d < r.len + 30) errs.push(`kutu s=${b.toFixed(0)} rampa üstünde`); }
-  const info = `${L.toFixed(0)} m, en dar ${(1 / kmax).toFixed(0)} m (s=${S(ki)}), y ${Math.min(...y).toFixed(0)}..${Math.max(...y).toFixed(0)}, eğim %${(sl * 100).toFixed(0)}, komşu açıklık ${gap > 1e8 ? '-' : gap.toFixed(1)}, üst geçit ${clear > 1e8 ? '-' : clear.toFixed(1)}, rampa ${t.ramps.length} şerit ${t.pads.length} kutu ${t.boxes.length} küre ${t.orbs.length}`;
+  const info = `${L.toFixed(0)} m, en dar ${(1 / kmax).toFixed(0)} m (s=${S(ki)}), y ${Math.min(...y).toFixed(0)}..${Math.max(...y).toFixed(0)}, eğim %${(sl * 100).toFixed(0)}, komşu açıklık ${gap > 1e8 ? '-' : gap.toFixed(1)}, üst geçit ${clear > 1e8 ? '-' : clear.toFixed(1)}, rampa ${t.ramps.length} şerit ${t.pads.length} kutu ${t.boxes.length}`;
   return { errs, info };
 }
 export function plot(t, file) { const b = t.bounds, W = 900, k = W / Math.max(b.maxX - b.minX + 60, b.maxZ - b.minZ + 60), X = x => (b.maxX + 30 - x) * k, Z = z => (b.maxZ + 30 - z) * k; let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" style="background:#fff">`; // sürücü gözüyle: sağ = -x

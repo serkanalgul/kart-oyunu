@@ -3,5 +3,4 @@ export const def = { id: 'kar', name: 'Buzul Zirve', desc: 'KarlÄ± tepe, buz maÄ
   ramps: [{ at: .5735, len: 12, h: 1.7, lat: 0, w: 9 }, { at: .797, len: 13, h: 2, lat: 0, w: 10 }],
   pads: [{ at: .088, lat: 3, w: 4, len: 7 }, { at: .312, lat: -3, w: 4, len: 7 }, { at: .477, lat: 3, w: 4, len: 7 }, { at: .783, lat: 0, w: 4.5, len: 8 }],
   boxes: [.10, .255, .43, .65, .862],
-  orbs: [{ at: .035, lat: -3, n: 5 }, { at: .128, lat: 4, n: 6, latEnd: 2 }, { at: .178, lat: -2, n: 6, latEnd: 3 }, { at: .337, lat: 4, n: 7, latEnd: 3 }, { at: .497, lat: -4, n: 6, latEnd: 3 }, { at: .584, lat: 0, n: 5 }, { at: .715, lat: 3, n: 5, latEnd: -3 }, { at: .809, lat: 0, n: 6 }, { at: .905, lat: -4, n: 5, latEnd: -3 }],
   env: { surface: 'kar', dust: '#f2f8ff', skid: '#5f769f', offroad: '#ffffff', night: false, music: 'kar', reverb: .15 } };

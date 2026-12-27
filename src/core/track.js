@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from './util.js';
 
 export const RAMP_SIDE = 1.2; // dar rampaların yan eğimi (m)
 export class Track {
-  /** def: {id,name,points:[[x,z,y,width?],...], width, shoulder, autobank, ramps, pads, boxes, orbs, ...} */
+  /** def: {id,name,points:[[x,z,y,width?],...], width, shoulder, autobank, ramps, pads, boxes, ...} */
   constructor(def) {
     this.def = def; this.id = def.id;
     const P = def.points, W0 = def.width ?? 15;
@@ -40,7 +40,6 @@ export class Track {
     this.ramps = (def.ramps ?? []).map(r => ({ s: r.at * this.length, len: r.len ?? 12, h: r.h ?? 1.8, lat: r.lat ?? 0, w: r.w ?? 999 }));
     this.pads = (def.pads ?? []).map(p => ({ s: p.at * this.length, lat: p.lat ?? 0, w: p.w ?? 4, len: p.len ?? 6 }));
     this.boxes = (def.boxes ?? []).map(a => a * this.length);
-    this.orbs = (def.orbs ?? []).map(o => ({ s: o.at * this.length, lat: o.lat ?? 0, n: o.n ?? 5, gap: o.gap ?? 5, latEnd: o.latEnd }));
     let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < n; i++) { a = Math.min(a, this.px[i]); b = Math.max(b, this.px[i]); c = Math.min(c, this.pz[i]); d = Math.max(d, this.pz[i]); }
     this.bounds = { minX: a, maxX: b, minZ: c, maxZ: d };
   }

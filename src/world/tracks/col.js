@@ -6,7 +6,6 @@ import { skyDome, farRing, balloons } from '../kitA/sky.js'; import { puffs } fr
 export const def = { id: 'col', name: 'Kızıl Kanyon', desc: 'Tozlu virajlar, dev kayalar', difficulty: 1, width: 17, shoulder: 6,
   points: [[0,10,2],[0,60,2],[0,96,2],[-8,146,3],[-46,192,5],[-108,204,8],[-158,172,11],[-176,116,14],[-150,70,15],[-96,60,14],[-36,64,13],[20,68,13],[62,71.5,13],[98,82,13],[134,114,13],[180,124,11],[218,84,8],[208,28,6],[172,-22,5],[170,-78,4],[186,-132,3],[152,-176,3],[96,-170,3],[48,-136,2.5],[8,-104,2],[0,-62,2],[0,-30,2]],
   ramps: [{ at: .362, len: 12, h: 1.8 }, { at: .9498, len: 12, h: 1.4, lat: 4.2, w: 6 }], pads: [{ at: .095, lat: 0 }, { at: .318, lat: 0 }, { at: .7, lat: 3 }, { at: .86, lat: 0 }], boxes: [.05, .2, .45, .62, .8],
-  orbs: [{ at: .14, lat: 5, latEnd: -4, n: 7 }, { at: .28, lat: -5, n: 6 }, { at: .4095, lat: 3.5, latEnd: -3.5, n: 5 }, { at: .53, lat: -4, latEnd: 4, n: 7 }, { at: .665, lat: 5, latEnd: -2, n: 6 }, { at: .905, lat: -4, n: 6 }, { at: .9505, lat: 4.2, n: 4, gap: 3.4 }],
   shoulders: [{ from: .399, to: .434, left: 2.2, right: 2.2 }],
   env: { surface: 'toprak', dust: '#e2a56b', skid: '#7a4526', offroad: '#d98f55', night: false, music: 'col', reverb: .15 } };
 

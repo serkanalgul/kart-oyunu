@@ -15,4 +15,4 @@ export const CHARACTERS = [
   { id: 'golyat', name: 'Golyat',       kind: 'minicik hamster',  color: '#f5b921', stats: { speed: -1, accel: 1, handling: -1, weight: 1 } },
 ];
 // Kutudan çıkan güçler (kimlikler sabit)
-export const ITEMS = ['turbo', 'fuze', 'kalkan', 'yag', 'simsek', 'miknatis'];
+export const ITEMS = ['turbo', 'fuze', 'kalkan', 'yag', 'simsek', 'miknatis', 'yay', 'davul', 'nazar', 'parasut'];

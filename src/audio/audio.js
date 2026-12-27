@@ -3,7 +3,7 @@
 import { bus } from '../core/bus.js'; import { clamp, lerp, damp } from '../core/util.js'; import { TRACK_IDS } from '../core/config.js'; import { createBank, SR } from './bank.js';
 
 const UI = ['move', 'select', 'back', 'error', 'type'], LOOPS = ['wind', 'skid', 'toprak', 'kum', 'nitro', 'crowd'];
-const FX = ['count', 'go', 'boost', 'nitroOn', 'nitroOff', 'pop', 'drift1', 'drift2', 'drift3', 'jump', 'land', 'wall', 'bump', 'orb', 'capsule', 'tick', 'itemGet', 'turbo', 'fuze', 'patla', 'kalkan', 'blok', 'yag', 'kay', 'simsek', 'carp', 'miknatis', 'darbe', 'fisek', 'posup', 'posdown', 'lap', 'lastlap', 'fanfare', 'finish', 'cheer', 'wall2', 'wall3', 'bump2', 'bump3', 'takla', 'taklaIn', 'kalkis', 'bip', 'medal', 'record', 'podium'];
+const FX = ['count', 'go', 'boost', 'nitroOn', 'nitroOff', 'pop', 'drift1', 'drift2', 'drift3', 'jump', 'land', 'wall', 'bump', 'capsule', 'tick', 'itemGet', 'turbo', 'fuze', 'patla', 'kalkan', 'blok', 'yag', 'kay', 'simsek', 'carp', 'miknatis', 'zipla', 'davul', 'nazar', 'parasut', 'darbe', 'fisek', 'posup', 'posdown', 'lap', 'lastlap', 'fanfare', 'finish', 'cheer', 'wall2', 'wall3', 'bump2', 'bump3', 'takla', 'taklaIn', 'kalkis', 'bip', 'medal', 'record', 'podium'];
 const ALIAS = { fanfare: 'record', zafer: 'result', sonuc: 'result', results: 'result', win: 'result', main: 'menu', click: 'select', ok: 'select', hover: 'move', cancel: 'back', key: 'type' };
 const TOP = 33, MAXV = 18, now = () => ctx.currentTime;
 let ctx = null, bank = null, B = null, vol = { music: .8, sfx: .9 }, paused = false, game = null, race = null, music = null, want = null, resultTimer = 0, menuTimer = 0, fanfareEnd = 0, failed = false;
@@ -131,7 +131,7 @@ function createRace(g) {
 }
 
 // ---------------------------------------------------------------- oyun olayları
-const mine = k => !!k?.isPlayer; let orbN = 0, orbT = -9, posT = -9, cheerT = -9, nitroT = -9;
+const mine = k => !!k?.isPlayer; let posT = -9, cheerT = -9, nitroT = -9;
 const E = {
   countdown({ n }) { if (n > 0) { play('count', { g: .6, gap: .3 }); if (race) race.st.blip = 1; } else { play('go', { g: .72, gap: .3 }); play('cheer', { g: .45, gap: 1 }); } },
   go() { if (game) { startMusic(game.track.id); if (race) race.st.blip = 0; } },
@@ -150,8 +150,7 @@ const E = {
   'shield:block'({ kart }) { at(kart, 'blok', { g: .9 }); },
   'item:box'({ kart }) { at(kart, 'capsule', { g: mine(kart) ? .8 : .45 }); },
   'item:get'({ kart }) { if (mine(kart)) play('itemGet', { g: .75 }); },
-  'item:use'({ kart, item }) { const n = { turbo: 'turbo', fuze: 'fuze', kalkan: 'kalkan', yag: 'yag', miknatis: 'miknatis', simsek: 'fisek' }[item]; if (n) at(kart, n, { g: mine(kart) ? .85 : .6 }); if (mine(kart) && item !== 'kalkan') say(kart, 'pass', .4, 1.5); },
-  orb({ kart }) { if (!mine(kart) || !running()) return; const t = now(); orbN = t - orbT < 1.1 ? orbN < 11 ? orbN + 1 : 10 : 0; orbT = t; const S = [0, 2, 4, 7, 9], k = orbN > 9 ? 9 - (orbN & 1) : orbN, n = S[k % 5] + 12 * Math.floor(k / 5); play('orb', { g: .42 * fatigue('orb', 2.2, .93), rate: Math.pow(2, (n - 5 + (Math.random() - .5) * .12) / 12), pan: (orbN & 1 ? .18 : -.18), gap: .035 }); },
+  'item:use'({ kart, item }) { const n = { turbo: 'turbo', fuze: 'fuze', kalkan: 'kalkan', yag: 'yag', miknatis: 'miknatis', simsek: 'fisek', yay: 'zipla', davul: 'davul', nazar: 'nazar', parasut: 'parasut' }[item]; if (n) at(kart, n, { g: mine(kart) ? .85 : .6 }); if (mine(kart) && item !== 'kalkan') say(kart, 'pass', .4, 1.5); },
   explode({ pos }) { const w = where(pos, false, 18); if (w.g > .3) duck(.45, .4, .3); play('patla', { g: Math.min(1, w.g * 1.2), pan: w.pan, gap: .08 }); },
   'oil:place'({ pos }) { const w = where(pos); play('yag', { g: .3 * w.g, pan: w.pan, gap: .3 }); },
   lightning() { duck(.3, 1, .45); play('simsek', { g: 1, gap: .3 }); },
@@ -174,7 +173,7 @@ export const audio = {
   ui(name) { name = ALIAS[name] ?? name; if (!UI.includes(name) && !FX.includes(name)) return; const big = { medal: 1, record: 1.9, podium: 3 }[name], wait = fanfareEnd - now0(); if (big && wait > 0) { const g = game; setTimeout(() => game === g && audio.ui(name), wait + 60); return; } const t = performance.now(), go = () => { if (!B || !running() || performance.now() - t > (big ? 1500 : 250)) return; if (big) duck(.35, big, .5); play(name, { to: B.ui, g: big ? .9 : 1, gap: name === 'type' ? .025 : .05, rate: name === 'type' ? .94 + Math.random() * .12 : 1, pri: 3 }); if (name === 'podium' || name === 'record') play('cheer', { to: B.ui, g: .45, when: .3, gap: 1 }); }; const p = need('fx:' + name, 'fx', { name }, 10); if (buffers.get('fx:' + name)?.buf) go(); else p.then(go); },
   /** İsteğe bağlı: pist seçilince çağrılırsa müzik geri sayım bitmeden kesin hazır olur */
   preload(trackId) { if (TRACK_IDS.includes(trackId)) needSong(trackId, 6); },
-  raceStart(g) { if (race) this.raceStop(); forget(songKey('result')); clearTimeout(menuTimer); clearTimeout(resultTimer); game = g; paused = false; want = null; orbT = posT = cheerT = nitroT = -9; if (ctx) { endMusic(.5); glide(B.fx.gain, 1, .03); glide(B.lp.frequency, 15000, .05); applyVol(); } race = createRace(g); needSong(g.track.id, 8); need('fx:count', 'fx', { name: 'count' }, 10); need('fx:go', 'fx', { name: 'go' }, 10); if (ctx) race.start(); },
+  raceStart(g) { if (race) this.raceStop(); forget(songKey('result')); clearTimeout(menuTimer); clearTimeout(resultTimer); game = g; paused = false; want = null; posT = cheerT = nitroT = -9; if (ctx) { endMusic(.5); glide(B.fx.gain, 1, .03); glide(B.lp.frequency, 15000, .05); applyVol(); } race = createRace(g); needSong(g.track.id, 8); need('fx:count', 'fx', { name: 'count' }, 10); need('fx:go', 'fx', { name: 'go' }, 10); if (ctx) race.start(); },
   update(dt, g) { if (!ctx || !race || g !== game) return; if (dt > .1) dt = .1; race.update(dt); },
   raceStop() { if (!race) return; race.stop(); fanfareEnd = 0; race = null; game = null; clearTimeout(resultTimer); want = null; paused = false; if (ctx) { endMusic(.4); for (const v of [...live]) v.kill(); applyVol(); glide(B.fx.gain, 1, .05); glide(B.lp.frequency, 15000, .05); } for (const k of [...buffers.keys()]) if (/^(eng|voice):/.test(k)) forget(k); clearTimeout(menuTimer); menuTimer = setTimeout(() => { if (!game && !want) { startMusic('menu'); } }, 350); },
   setPaused(p) { p = !!p; if (paused === p) return; paused = p; if (!ctx) return; applyVol(.08); glide(B.lp.frequency, p ? 650 : 15000, .07); if (race) { glide(B.drive.gain, p ? 0 : 1, .05); glide(B.fx.gain, p ? 0 : 1, .03); } else glide(B.fx.gain, 1, .03); },

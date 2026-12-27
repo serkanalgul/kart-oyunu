@@ -3,7 +3,7 @@ import { clamp, lerp, damp, wrapAngle, rng } from '../core/util.js';
 import { T } from '../drive/tuning.js';
 import { racingLine } from './line.js';
 
-// Kişilik: aggr (sollama/temas cesareti), drift (drift isteği), greed (kapsül/küre peşine düşme), calm (güç saklama)
+// Kişilik: aggr (sollama/temas cesareti), drift (drift isteği), greed (kapsül peşine düşme), calm (güç saklama)
 const PERSONA = { zipir: [.8, .95, .7, .2], pofuduk: [.9, .45, .5, .6], nine: [1, .7, .4, .1], marti: [.6, .7, .9, .4], riza: [.5, .7, .6, .8], mirnav: [.4, 1, .6, .5], ferit: [.3, .8, .5, .9], golyat: [1, .5, .8, .2] };
 /** Zorluk: s = beceri kayması, v = temel hız çarpanı, up/down = görünmez bant sınırları, use = güç saldırganlığı,
  *  lead = 7 rakibin (güçlüden zayıfa) oyuncuya göre tutmak istediği mesafe (m, + önde): grup oyuncunun çevresinde yayılır */
@@ -23,11 +23,10 @@ export function createDriver(kart, game, { skill = .8, seed = 1 } = {}) {
   function balance(dt) { if (!rival || (balT -= dt) > 0) return; balT = .25; const P = game.player; if (!P) return; const gap = P.dist - kart.dist + lead; // + : hedef mesafesinin gerisinde
     let m = gap > 0 ? D.up * clamp(gap / 55, 0, 1) : D.down * clamp(gap / 70, -1, 0); if (P.finished || game.mode === 'time') m = 0; mv = lerp(mv, D.v * (1 + form + (skill - .77) * .05) * (1 + m), .3); kart.top = baseTop * mv; }
 
-  /** Kapsül/küre/şerit çekimi: hedef yanal konumu döndürür ya da null */
+  /** Kapsül/şerit çekimi: hedef yanal konumu döndürür ya da null */
   function lure(s, v) { const it = game.items; let best = null, bw = 0; const want = !kart.item && !(kart.itemRoll > 0);
     for (const p of t.pads) { const d = t.deltaS(s, p.s); if (d > 3 && d < 55 && Math.abs(p.lat - lat) < 1.5 + d * .13) { best = p.lat; bw = .95; } }
     if (want && it?.boxes?.length) { let bc = 1e9, bb = null; for (const b of it.boxes) { const d = t.deltaS(s, b.s); if (d < 2 || d > 62 || b.off > d / v) continue; let c = Math.abs(b.lat - lat) + (b === box ? -1.3 : 0); for (const o of game.karts) if (o !== kart) { const e = t.deltaS(s, o.loc.s); if (e > 0 && e < d && Math.abs(o.loc.lat - b.lat) < 1.3) c += 2.2; } if (c < bc) { bc = c; bb = b; } } box = bb; if (bb && bc < 1.5 + t.deltaS(s, bb.s) * .16) { best = bb.lat; bw = 1; } }
-    if (best === null && it?.orbs?.length && (kart.nitro < .9)) { let bc = 2 + greed * 3.5; for (const o of it.orbs) { if (o.off > 0) continue; const d = t.deltaS(s, o.s); if (d < 3 || d > 38) continue; const c = Math.abs(o.lat - lat) + d * .03; if (c < bc) { bc = c; best = o.lat; bw = .85; } } }
     return best === null ? null : { lat: best, w: bw }; }
   const L0 = { lat: 0, w: 0 };
 
@@ -50,7 +49,11 @@ export function createDriver(kart, game, { skill = .8, seed = 1 } = {}) {
       case 'kalkan': p = kart.shield > 0 ? 0 : (kart.warn ?? 0) > .08 ? 7 * sk + 1 : holdT > 9 + calm * 6 ? .8 : 0; break;
       case 'yag': p = back > 3 && back < 20 && bl < 3 ? 1.7 * use : holdT > 10 ? .5 : 0; if (!kart.grounded) p = 0; break;
       case 'simsek': p = kart.place > 2 || holdT > 8 ? .8 * use : 0; break;
-      case 'miknatis': p = fk && front > 9 && front < 60 && straight ? 2 : kart.place === 1 && holdT > 6 ? .6 : 0; break; }
+      case 'miknatis': p = fk && front > 9 && front < 60 && straight ? 2 : kart.place === 1 && holdT > 6 ? .6 : 0; break;
+      case 'yay': p = !kart.grounded || kart.drifting ? 0 : (kart.warn ?? 0) > .7 ? 5 * sk + 1 : straight && holdT > 1.5 ? .8 : 0; break;
+      case 'davul': { let n = 0; for (const o of game.karts) if (o !== kart && !o.finished && !(o.mercy > 0) && Math.abs(o.dist - kart.dist) < 9) n++; p = (kart.warn ?? 0) > .75 ? 5 * sk : n ? 1.1 * n * use : holdT > 12 ? .4 : 0; break; }
+      case 'nazar': p = (kart.warn ?? 0) > .08 ? 6 * sk + 1 : holdT > 7 + calm * 5 ? .8 : 0; break;
+      case 'parasut': p = fk && front > 4 && front < 120 && !(fk.mercy > 0) ? 1.1 * use * soft : kart.place === 1 && holdT > 8 ? .4 : .05; break; }
     if (r() < p * dt) inp.item = true; }
 
   function step(dt) {

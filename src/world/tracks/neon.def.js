@@ -3,5 +3,4 @@ export const def = { id: 'neon', name: 'Neon Liman', desc: 'Gece şehri, dar sok
   ramps: [{ at: .688, len: 12, h: 1.7, lat: 0, w: 9 }],
   pads: [{ at: .072, lat: -3, w: 4, len: 7 }, { at: .215, lat: 2.5, w: 4, len: 7 }, { at: .45, lat: -3, w: 4, len: 7 }, { at: .80, lat: 0, w: 4.5, len: 8 }],
   boxes: [.10, .33, .54, .745, .905],
-  orbs: [{ at: .035, lat: 3, n: 5 }, { at: .15, lat: 4, n: 6, latEnd: 1 }, { at: .275, lat: -3, n: 7, latEnd: 3 }, { at: .40, lat: -4, n: 5, latEnd: -2 }, { at: .505, lat: 3, n: 5, latEnd: -3 }, { at: .698, lat: 0, n: 5 }, { at: .82, lat: -3.5, n: 6, latEnd: 3.5 }, { at: .92, lat: 4, n: 6, latEnd: 3 }],
   env: { surface: 'asfalt', dust: '#8a7fc0', skid: '#0c0a1c', offroad: '#6f67a4', night: true, music: 'neon', reverb: .35 } };

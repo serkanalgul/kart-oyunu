@@ -6,7 +6,6 @@ import { skyDome, farRing, balloons } from '../kitA/sky.js'; import { lake, wate
 export const def = { id: 'dag', name: 'Yeşil Geçit', desc: 'Dağ yolu, göl ve orman', difficulty: 2, width: 15, shoulder: 5.5,
   points: [[0,10,4],[0,56,4],[-4,108,6],[-40,156,10],[-62,208,14],[-30,258,17],[30,264,19],[74,230,21],[122,206,22],[180,224,22],[236,238,21],[278,204,18],[276,150,15],[255,103,12],[272,56,10],[294,4,9],[262,-46,8],[204,-62,7],[150,-90,6],[92,-118,5],[40,-117,4],[6,-88,4],[0,-54,4],[0,-22,4]],
   ramps: [{ at: .77, len: 12, h: 1.8 }, { at: .3834, len: 12, h: 1.4, lat: -3.9, w: 6 }], pads: [{ at: .06, lat: 0 }, { at: .385, lat: 3 }, { at: .64, lat: -3 }, { at: .885, lat: 0 }], boxes: [.16, .304, .43, .67, .86],
-  orbs: [{ at: .1, lat: -4, latEnd: 3, n: 6 }, { at: .185, lat: -4, latEnd: 2, n: 5 }, { at: .23, lat: 4, n: 6 }, { at: .33, lat: -4, latEnd: 4, n: 7 }, { at: .3842, lat: -3.9, n: 4, gap: 3.4 }, { at: .55, lat: -4, latEnd: 4, n: 7 }, { at: .72, lat: 4, n: 5 }, { at: .93, lat: -4, n: 5 }],
   shoulders: [{ from: .712, to: .744, left: 1.8, right: 1.8 }],
   env: { surface: 'asfalt', dust: '#c9b48a', skid: '#23252a', offroad: '#7fb04a', night: false, music: 'dag', reverb: .05 } };
 
