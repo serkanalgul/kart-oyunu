@@ -42,7 +42,7 @@ export class Game {
   frame(dt) { if (this.paused) return; dt = Math.min(dt, .1); this.acc += dt; let g = 0; while (this.acc >= STEP && g++ < 7) { this.step(STEP); this.acc -= STEP; } if (g >= 7) this.acc = 0; this.visual(dt, this.acc / STEP); }
   visual(dt, a = 1) {
     this.interp(a); const q = this._q ??= { m: new THREE.Matrix4(), x: new THREE.Vector3(), z: new THREE.Vector3() };
-    for (const k of this.karts) { const v = k.view, r = k.model.root; k.camDist = this.camera.position.distanceTo(v.pos); r.position.copy(v.pos); q.z.set(Math.sin(v.heading), 0, Math.cos(v.heading)); q.x.crossVectors(k.up, q.z).normalize(); q.z.crossVectors(q.x, k.up); q.m.makeBasis(q.x, k.up, q.z); r.quaternion.setFromRotationMatrix(q.m); k.model.update(dt, k); }
+    for (const k of this.karts) { const v = k.view, r = k.model.root; k.camDist = this.camera.position.distanceTo(v.pos); if (!k.isPlayer) r.visible = !(this.player.finished && k.camDist < 6); r.position.copy(v.pos); q.z.set(Math.sin(v.heading), 0, Math.cos(v.heading)); q.x.crossVectors(k.up, q.z).normalize(); q.z.crossVectors(q.x, k.up); q.m.makeBasis(q.x, k.up, q.z); r.quaternion.setFromRotationMatrix(q.m); k.model.update(dt, k); }
     this.ghost?.update(this.time, dt, this.player.view.pos); this.chase.update(dt, this.player.view); this.items.update(dt); this.fx.update(dt); this.world.update(dt, { camera: this.camera, player: this.player, time: this.elapsed });
     const s = this.world.sun; if (s) { const p = this.player.view.pos; const h = this.player.view.heading, o = 12; s.target.position.set(p.x + Math.sin(h) * o, p.y, p.z + Math.cos(h) * o); s.position.copy(s.target.position).addScaledVector(this.world.sunDir, 80); }
   }

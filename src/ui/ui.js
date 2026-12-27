@@ -3,7 +3,7 @@ import { el, nextFrame, wait } from './dom.js'; import { makeScreens, fmtDelta }
 const DEF = { char: null, track: 'col', mode: 'buttons', sens: 1, assist: .6, lefty: false, music: .6, sfx: .9, quality: 'auto', calm: null, diff: null, races: 0, tips: null, ghost_race: 'off', ghost_time: 'usta', boardMode: 'race', autoLevel: 0 };
 const CUP_PTS = [10, 8, 6, 5, 4, 3, 2, 1];
 const TILT_ERR = { denied: 'Hareket izni verilmedi. Safari\'yi kapatıp yeniden aç, sorunca "İzin Ver"e dokun. Şimdilik tuşlarla oyna.', gesture: 'İzin alınamadı, bir kez daha dokun.', insecure: 'Eğme yalnız https ile açılan sayfada çalışır.', unsupported: 'Bu cihazda eğme algılayıcısı yok.', silent: 'Telefondan eğme bilgisi gelmiyor. Tuşlarla devam.' };
-const SFX = { tap: 'move', key: 'type', start: 'select', record: 'fanfare' }; const LEVELS = [['high', 2], ['high', 1.5], ['mid', 1.25], ['low', 1]], FIXED = { low: 1, mid: 1.5, high: 2 };
+const SFX = { tap: 'move', key: 'type', start: 'select' }; const LEVELS = [['high', 2], ['high', 1.5], ['mid', 1.25], ['low', 1]], FIXED = { low: 1, mid: 1.5, high: 2 };
 
 const GHOST = ['mine', 'leader', 'usta', 'off'], SAYI = { sens: [.5, 2], assist: [0, 1], music: [0, 1], sfx: [0, 1], autoLevel: [0, 3], races: [0, 1e6] }, SEC = { track: TRACK_IDS, mode: ['buttons', 'tilt'], quality: ['auto', 'low', 'mid', 'high'], char: CHARACTERS.map(c => c.id), boardMode: ['race', 'time'], diff: [null, 0, 1, 2], ghost_race: GHOST, ghost_time: GHOST };
 /** Bozuk ya da eski sürümden kalan ayarları varsayılana çeker */

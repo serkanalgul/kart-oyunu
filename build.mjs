@@ -6,5 +6,5 @@ const css = await esbuild.build({ entryPoints: ['css/style.css'], bundle: true, 
 const put = (buf, ext) => { const n = `oyun-${crypto.createHash('sha1').update(buf).digest('hex').slice(0, 8)}.${ext}`; fs.writeFileSync('dist/' + n, buf); return n; };
 const j = put(js.outputFiles[0].contents, 'js'), c = put(css.outputFiles[0].contents, 'css');
 let h = fs.readFileSync('index.html', 'utf8').replace(/<script type="importmap">.*?<\/script>/s, `<link rel="modulepreload" href="${j}">`).replace('css/style.css', c).replace('src="src/main.js"', `src="${j}"`);
-fs.writeFileSync('dist/index.html', h); fs.cpSync('icons', 'dist/icons', { recursive: true }); fs.copyFileSync('manifest.webmanifest', 'dist/manifest.webmanifest'); fs.writeFileSync('dist/.nojekyll', '');
+fs.writeFileSync('dist/index.html', h); if (fs.existsSync('data')) fs.cpSync('data', 'dist/data', { recursive: true }); fs.cpSync('icons', 'dist/icons', { recursive: true }); fs.copyFileSync('manifest.webmanifest', 'dist/manifest.webmanifest'); fs.writeFileSync('dist/.nojekyll', '');
 console.log(j, (js.outputFiles[0].contents.length / 1024 | 0) + ' KB', c, (css.outputFiles[0].contents.length / 1024 | 0) + ' KB');
