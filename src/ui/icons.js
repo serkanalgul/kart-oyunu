@@ -11,7 +11,7 @@ const I = {
   cup: `<path fill="currentColor" d="M13 5h23v4h8c0 9-4 14-10 15-2 4-4 5-6 6l1 6h6v7H13v-7h6l1-6c-3-1-5-3-6-6C8 23 5 18 5 9h8zm0 9h-3c0 2 1 4 3 5zm23 0v5c2-1 3-3 3-5z"/>`,
   drift: `<path ${L} stroke-width="5.500" d="M8 43C9 27 17 19 34 17"/><path ${L} stroke-width="5.500" d="M22 43c1-8 5-12 14-13" opacity=".6"/><path fill="currentColor" d="M31 5l14 12-14 11z"/>`,
   nitro: `<path fill="currentColor" d="M27 3c2 8 12 13 12 26 0 9-6 15-15 15S9 38 9 30c0-8 5-11 6-18 4 2 5 5 5 9 4-4 7-10 7-18zM25 25c-1 6-7 7-7 13 0 3 2 5 6 5s7-2 7-6c0-5-5-6-6-12z" fill-rule="evenodd"/>`,
-  brake: `<path fill="currentColor" d="M13 6h26l-2 12H11zM10 22h26l-1 6H9zM8 32h26l-1 6H7z"/>`, item: `<path ${L} stroke-width="4" d="M24 5l17 10v18L24 43 7 33V15z"/>`,
+  item: `<path ${L} stroke-width="4" d="M24 5l17 10v18L24 43 7 33V15z"/>`,
   tilt: `<path fill="currentColor" d="M9 15l29-6 4 20-29 6zM15 19l3 11 18-4-2-11z" fill-rule="evenodd"/><path ${L} stroke-width="4" d="M8 40c9 5 21 5 31 0"/><path fill="currentColor" d="M3 34l11 1-6 9zM45 34l-11 1 6 9z"/>`,
   buttons: `<path fill="currentColor" d="M5 13h17v22H5zM26 13h17v22H26z"/><path fill="${K}" d="M16 18v12l-7-6zM32 18v12l7-6z"/>`,
   sound: `<path fill="currentColor" d="M5 17h9l12-11v36L14 31H5z"/><path ${L} stroke-width="4" d="M32 16c4 5 4 11 0 16M38 10c7 8 7 20 0 28"/>`, eye: `<path fill="currentColor" fill-rule="evenodd" d="M2 24C11 7 37 7 46 24 37 41 11 41 2 24zM24 14a10 10 0 1 0 .01 0zM24 19a5 5 0 1 1-.01 0z"/>`,

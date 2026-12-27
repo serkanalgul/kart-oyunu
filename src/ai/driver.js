@@ -7,7 +7,7 @@ import { racingLine } from './line.js';
 const PERSONA = { zipir: [.8, .95, .7, .2], pofuduk: [.9, .45, .5, .6], nine: [1, .7, .4, .1], marti: [.6, .7, .9, .4], riza: [.5, .7, .6, .8], mirnav: [.4, 1, .6, .5], ferit: [.3, .8, .5, .9], golyat: [1, .5, .8, .2] };
 /** Zorluk: s = beceri kayması, v = temel hız çarpanı, up/down = görünmez bant sınırları, use = güç saldırganlığı,
  *  lead = 7 rakibin (güçlüden zayıfa) oyuncuya göre tutmak istediği mesafe (m, + önde): grup oyuncunun çevresinde yayılır */
-export const DIFF = { kolay: { s: -.32, v: .93, up: .035, down: .13, use: .5, lead: [40, 5, -20, -40, -60, -80, -100] }, normal: { s: -.16, v: .94, up: .055, down: .125, use: .8, lead: [62, 38, 15, -8, -32, -55, -80] }, zor: { s: .04, v: .962, up: .06, down: .06, use: 1.15, lead: [90, 70, 50, 30, 10, -10, -35] } };
+export const DIFF = { kolay: { s: -.38, v: .895, up: .028, down: .13, use: .35, lead: [25, -6, -30, -50, -70, -90, -112] }, normal: { s: -.28, v: .905, up: .035, down: .13, use: .5, lead: [38, 14, -8, -28, -50, -72, -95] }, zor: { s: -.06, v: .938, up: .05, down: .09, use: .9, lead: [70, 48, 26, 5, -15, -35, -58] } };
 
 export function createDriver(kart, game, { skill = .8, seed = 1 } = {}) {
   const t = game.track, line = racingLine(t), level = ['kolay', 'normal', 'zor'][game.opts?.difficulty] ?? game.opts?.difficulty, D = DIFF[level] ?? DIFF.normal /* arayüz 0|1|2 verir */, rival = !kart.isPlayer, sk = clamp(rival ? skill + D.s : skill, .1, 1), r = rng((seed * 7919 + (game.opts?.seed ?? 0) * 104729 + 13) >>> 0);

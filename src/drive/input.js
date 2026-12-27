@@ -12,11 +12,11 @@ if (typeof G.addEventListener === 'function') {
 }
 
 // ---------- Oyun kolu (standart düzen)
-const pad = { on: false, steer: 0, drift: false, nitro: false, brake: false, item: false, start: false };
+const pad = { on: false, steer: 0, drift: false, nitro: false, item: false, start: false };
 function readPad() {
-  pad.steer = 0; pad.drift = pad.nitro = pad.brake = pad.item = false; if (!pad.on) return;
+  pad.steer = 0; pad.drift = pad.nitro = pad.item = false; if (!pad.on) return;
   for (const g of G.navigator?.getGamepads?.() ?? []) { if (!g?.connected) continue; const b = i => (g.buttons[i]?.value ?? 0) > 0.3, x = g.axes[0] ?? 0, a = Math.abs(x);
-    pad.steer = b(14) ? -1 : b(15) ? 1 : a < 0.14 ? 0 : Math.sign(x) * Math.pow((a - 0.14) / 0.86, 1.25); pad.drift = b(5) || b(0); pad.nitro = b(7) || b(1); pad.brake = b(6); pad.item = b(2) || b(3) || b(4); return; }
+    pad.steer = b(14) ? -1 : b(15) ? 1 : a < 0.14 ? 0 : Math.sign(x) * Math.pow((a - 0.14) / 0.86, 1.25); pad.drift = b(5) || b(0); pad.nitro = b(7) || b(1); pad.item = b(2) || b(3) || b(4); return; }
 }
 
 // ---------- Eğme
@@ -53,7 +53,7 @@ function rampTo(target) { const a = Math.abs(target);
 
 export const controls = {
   mode: 'buttons', // 'buttons' | 'tilt'
-  touch: { steer: 0, drift: false, nitro: false, brake: false, item: false }, // arayüz doldurur
+  touch: { steer: 0, drift: false, nitro: false, item: false }, // arayüz doldurur
   sensitivity: 1, // eğme hassasiyeti 0.5..2 (1: 25° = tam direksiyon)
   invert: false, // eğme yönünü ters çevir
   assist: 0.6, // 0..1 görünmez sürüş yardımı
@@ -81,12 +81,12 @@ export const controls = {
   calibrate() { if (this.tiltLive) { tilt.neutral = clamp(tilt.angle, -40, 40); return true; } tilt.pendingCal = true; return false; },
   stopTilt() { unlisten(); if (tilt.status === 'ok') tilt.status = 'idle'; },
   /** Bütün dokunuşları bırak (duraklatma, sekme değişimi) */
-  release() { const t = this.touch; t.steer = 0; t.drift = t.nitro = t.brake = t.item = false; ramp = 0; },
+  release() { const t = this.touch; t.steer = 0; t.drift = t.nitro = t.item = false; ramp = 0; },
   /** Eğmeden direksiyon -1..1 */
   tiltSteer() { if (!this.tiltLive) return 0; const a = this.tiltAngle, m = Math.max(0, Math.abs(a) - this.deadZone) / (25 / clamp(this.sensitivity || 1, 0.4, 2.5) - this.deadZone); return Math.sign(a) * Math.pow(Math.min(1, m), 1.15); },
   read(out) {
     readPad(); const t = this.touch, kb = (key('ArrowRight') || key('KeyD') ? 1 : 0) - (key('ArrowLeft') || key('KeyA') ? 1 : 0), btn = kb || clamp(+t.steer || 0, -1, 1);
     let st = rampTo(btn); if (!btn && pad.steer) st = ramp = pad.steer; else if (this.mode === 'tilt' && !btn && Math.abs(ramp) < 0.02) st = this.tiltSteer();
-    out.steer = clamp(st, -1, 1); out.brake = key('ArrowDown') || key('KeyS') || t.brake || pad.brake ? 1 : 0; out.throttle = out.brake ? 0 : 1; out.drift = key('Space') || t.drift || pad.drift; out.nitro = key('ShiftLeft') || key('KeyN') || t.nitro || pad.nitro; out.nitroRaw = this.nitroRaw = !!out.nitro; out.item = key('KeyE') || key('Enter') || t.item || pad.item; out.assist = this.assist; return out; },
+    out.steer = clamp(st, -1, 1); out.brake = 0; out.throttle = 1; /* oyuncuda fren yok, gaz otomatik */ out.drift = key('Space') || t.drift || pad.drift; out.nitro = key('ShiftLeft') || key('KeyN') || t.nitro || pad.nitro; out.nitroRaw = this.nitroRaw = !!out.nitro; out.item = key('KeyE') || key('Enter') || t.item || pad.item; out.assist = this.assist; return out; },
 };
 bus.on('countdown', e => { if (e.n === 1 && controls.mode === 'tilt' && controls.autoCalibrate) controls.calibrate(); });
