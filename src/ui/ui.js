@@ -1,5 +1,5 @@
 // Arayüzün girişi: ekran yöneticisi, ayarlar, yarış başlatma akışı. Sözleşme: docs/EKIP.md
-import { el, nextFrame, wait } from './dom.js'; import { makeScreens, fmtDelta } from './screens.js'; import { createHud } from './hud.js'; import { createShowroom } from './showroom.js'; import { ic } from './icons.js'; import { LAPS, CHARACTERS, TRACK_IDS } from '../core/config.js';
+import { eklenebilir } from './ekle.js'; import { el, nextFrame, wait } from './dom.js'; import { makeScreens, fmtDelta } from './screens.js'; import { createHud } from './hud.js'; import { createShowroom } from './showroom.js'; import { ic } from './icons.js'; import { LAPS, CHARACTERS, TRACK_IDS } from '../core/config.js';
 const DEF = { char: null, track: 'col', mode: 'buttons', sens: 1, assist: .6, lefty: false, music: .6, sfx: .9, quality: 'auto', calm: null, diff: null, races: 0, tips: null, ghost_race: 'off', ghost_time: 'usta', boardMode: 'race', autoLevel: 0 };
 const CUP_PTS = [10, 8, 6, 5, 4, 3, 2, 1];
 const TILT_ERR = { denied: 'Hareket izni verilmedi. Safari\'yi kapatıp yeniden aç, sorunca "İzin Ver"e dokun. Şimdilik tuşlarla oyna.', gesture: 'İzin alınamadı, bir kez daha dokun.', insecure: 'Eğme yalnız https ile açılan sayfada çalışır.', unsupported: 'Bu cihazda eğme algılayıcısı yok.', silent: 'Telefondan eğme bilgisi gelmiyor. Tuşlarla devam.' };
@@ -17,13 +17,14 @@ export function createUI(app) {
     sfx: n => { if (n !== 'none') app.audio.ui?.(SFX[n] ?? n); }, best: (t, m) => store.best(t, m),
     toast(t, ms = 2600) { toastBox.textContent = t; toastBox.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastBox.classList.remove('on'), ms); },
     save(p) { Object.assign(set, p); store.saveSettings(p); applySettings(p); },
-    unlock() { app.audio.unlock?.(); app.audio.playMusic?.('menu'); if (set.mode === 'tilt') { const p = ctx.askTilt(); p.then(e => e && ctx.toast(e, 5000)); } if (!matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && !/iP(hone|od)/.test(navigator.userAgent)) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); },
+    unlock() { app.audio.unlock?.(); app.audio.playMusic?.('menu'); if (set.mode === 'tilt') { const p = ctx.askTilt(); p.then(e => e && ctx.toast(e, 5000)); } if (!ctx.canInstall() || set.tarayici2) ctx.tamEkran(); },
+    tamEkran() { if (!matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && !/iP(hone|od)/.test(navigator.userAgent)) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); },
     /** Dokunuş içinde, eşzamanlı çağrılmalı. Dönüş: null = tamam, metin = neden olmadı */
     askTilt() { const C = app.controls; if (!C.requestTilt) { return Promise.resolve(TILT_ERR.unsupported); } const p = C.requestTilt(); return p.then(ok => { if (ok) { ctx.setMode('tilt'); return null; } ctx.setMode('buttons'); return TILT_ERR[C.tiltStatus] ?? TILT_ERR.silent; }, () => { ctx.setMode('buttons'); return TILT_ERR.gesture; }); },
     setMode(m) { if (m === 'buttons') app.controls.stopTilt?.(); ctx.save({ mode: m }); },
     show(x, z) { onShow = true; const s = showroom(); s.clearPod(); s.set(set.char ?? 'zipir'); s.frame(x, z); }, endRace() { hud.stop(); app.endRace(); app.audio.playMusic?.('result'); }, podium: ids => showroom().podium(ids), showChar: id => showroom().set(id ?? 'zipir'),
     portraitQ: [], portrait(id, cb) { const s = showroom(); if (s.hasThumb(id)) cb(s.thumb(id)); else ctx.portraitQ.push([id, cb]); },
-    canInstall: () => /iP(hone|od|ad)/.test(navigator.userAgent) && !navigator.standalone,
+    canInstall: eklenebilir,
     go, pause: () => { if (!app.game || app.game.player.finished) return; app.pause(true); showPause(); }, async resume() { const g = app.game, my = ctx.rs = (ctx.rs ?? 0) + 1; clear(); hud.release(); if (g.phase === 'race' && !q.has('manual')) for (let n = 3; n; n--) { hud.count(n); ctx.sfx('count'); await wait(520); if (app.game !== g || name || my !== ctx.rs) return; } hud.count(0); app.pause(false); }, quit() { ctx.cup = null; app.toMenu(); app.audio.playMusic?.('menu'); go('menu'); }, retry: () => ctx.start(ctx.lastOpts(app.game)),
     lastOpts: g => ({ trackId: g.track.id, mode: g.mode, difficulty: g.opts.difficulty ?? set.diff, ghostPick: g.opts.ghostPick ?? 'off', cup: g.opts.cup }), start,
     /** Seçilmediyse ilk 3 yarış Kolay, sonra Orta */
