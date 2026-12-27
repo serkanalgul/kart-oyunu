@@ -29,7 +29,7 @@ export class Game {
     if (!go) { const c = Math.ceil(-this.clock); if (c < this.count && c <= 3) { this.count = c; bus.emit('countdown', { n: c }); } } else if (this.phase === 'countdown') { this.phase = 'race'; bus.emit('countdown', { n: 0 }); bus.emit('go', {}); }
     if (go) this.time += dt; const frozen = !go;
     if (this.autopilot) this.autoDriver.step(dt, this.elapsed); else controls.read(this.player.input);
-    for (let i = 0; i < this.karts.length; i++) { const k = this.karts[i]; this.drivers[i]?.step(dt, this.elapsed); if (frozen) k.input.nitro = k.input.item = k.input.drift = false; k.step(dt, !frozen); } interact(this.karts, dt); if (go) this.items.step(dt);
+    for (let i = 0; i < this.karts.length; i++) { const k = this.karts[i]; this.drivers[i]?.step(dt, this.elapsed); if (frozen) k.input.nitro = k.input.item = k.input.drift = false; if (k.isPlayer && k.finished) { const I = k.input; I.nitro = I.item = I.drift = false; k.boostTime = 0; I.brake = k.speed > 17 ? .4 : 0; I.throttle = k.speed > 14 ? 0 : .6; } k.step(dt, !frozen); } interact(this.karts, dt); if (go) this.items.step(dt);
     for (const k of this.karts) this.lapCheck(k); this.ranks(); if (go && !this.player.finished) this.recorder.step(dt, this.time);
   }
   lapCheck(k) { if (k.finished) return; const L = this.track.length, lap = Math.floor(k.dist / L); if (lap > k.lap) { const v = Math.max(k.speed, 1), over = k.dist - lap * L, t = Math.max(0, this.time - over / v); k.lap = lap; k.lapTimes.push((t - k.lapStart) * 1000); k.lapStart = t;

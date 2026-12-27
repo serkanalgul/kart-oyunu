@@ -43,7 +43,7 @@ export function surfacePatch(g, track, s0, len, lat, w, uv, col, { nu = 4, nv = 
 export function buildRamps(track, sign, solid, { uv, col = '#ffffff', side = '#ffb020', glow = 0, edge = null }) {
   for (const r of track.ramps) { const w = Math.min(r.w, track.w[0]), H = u => r.h * u * u * (1.6 - .6 * u); sign.at(0, 0, 0); solid.at(0, 0, 0); surfacePatch(sign, track, r.s, r.len, r.lat, w, uv, col, { nu: 4, nv: 10, h: H, lift: .06 });
     const P = (u, la, up) => { const f = track.frameAt(r.s + u * r.len, {}); return [f.x + f.rx * la, f.y + f.bank * la + up, f.z + f.rz * la]; }, a = r.lat - w / 2, b = r.lat + w / 2, N = 8;
-    for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N; solid.quad(P(u1, a, 0), P(u0, a, 0), P(u0, a, H(u0) + .06), P(u1, a, H(u1) + .06), side, { glow, two: true }); solid.quad(P(u0, b, 0), P(u1, b, 0), P(u1, b, H(u1) + .06), P(u0, b, H(u0) + .06), side, { glow, two: true });
+    for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N; solid.quad(P(u1, a - 1.2, 0), P(u0, a - 1.2, 0), P(u0, a, H(u0) + .06), P(u1, a, H(u1) + .06), side, { glow, two: true }); solid.quad(P(u0, b + 1.2, 0), P(u1, b + 1.2, 0), P(u1, b, H(u1) + .06), P(u0, b, H(u0) + .06), side, { glow, two: true });
       if (edge) for (const la of [a, b]) solid.beam(P(u0, la, H(u0) + .1), P(u1, la, H(u1) + .1), .09, edge, { glow: 1.3 }); }
     solid.quad(P(1, b, 0), P(1, a, 0), P(1, a, H(1) + .06), P(1, b, H(1) + .06), mul(side, .5), { two: true }); }
 }

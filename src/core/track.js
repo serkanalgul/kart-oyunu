@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from './util.js';
 
+export const RAMP_SIDE = 1.2; // dar rampaların yan eğimi (m)
 export class Track {
   /** def: {id,name,points:[[x,z,y,width?],...], width, shoulder, autobank, ramps, pads, boxes, orbs, ...} */
   constructor(def) {
@@ -47,7 +48,7 @@ export class Track {
   smoothArr(arr, times) { const n = arr.length; let src = Float32Array.from(arr); for (let k = 0; k < times; k++) { for (let i = 0; i < n; i++) arr[i] = (src[(i + n - 1) % n] + 2 * src[i] + src[(i + 1) % n]) / 4; src = Float32Array.from(arr); } }
   wrapS(s) { const L = this.length; return ((s % L) + L) % L; }
   deltaS(a, b) { const L = this.length; let d = (b - a) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; return d; } // a'dan b'ye işaretli mesafe
-  rampHeight(s, lat) { let h = 0; for (const r of this.ramps) { const d = this.deltaS(r.s, s); if (d >= 0 && d <= r.len && Math.abs(lat - r.lat) < r.w / 2) { const u = d / r.len; h = Math.max(h, r.h * u * u * (1.6 - 0.6 * u)); } } return h; }
+  rampHeight(s, lat) { let h = 0; for (const r of this.ramps) { const d = this.deltaS(r.s, s); const e = Math.abs(lat - r.lat) - r.w / 2; if (d >= 0 && d <= r.len && e < RAMP_SIDE) { const u = d / r.len; h = Math.max(h, r.h * u * u * (1.6 - 0.6 * u) * (e > 0 ? 1 - e / RAMP_SIDE : 1)); } } return h; }
   /** s mesafesindeki enterpolasyonlu çerçeve */
   frameAt(s, out = {}) {
     const f = this.wrapS(s) / this.step, i = Math.floor(f) % this.n, j = (i + 1) % this.n, u = f - Math.floor(f);

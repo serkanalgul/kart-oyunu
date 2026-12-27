@@ -48,7 +48,7 @@ export function ramps(t, props, R, { side = '#8a5128' } = {}) {
   for (const r of t.ramps) { const N = 12, f = (u, lat) => { const s = r.s + r.len * u, p = t.pointAt(s, 0); const q = t.frameAt(s, {}); return [q.x + q.rx * lat, q.y + q.bank * lat + r.h * u * u * (1.6 - .6 * u), q.z + q.rz * lat]; }; const q = t.frameAt(r.s, {}), lim = q.w / 2 + Math.min(q.shL, q.shR), half = r.w < 50, hw = Math.min(lim, r.w / 2), o = half ? r.lat : 0, cols = half ? [o - hw, o, o + hw] : [-hw, -hw * .5, 0, hw * .5, hw], uv = R.rampa;
     for (let c = 0; c < cols.length - 1; c++) props.grid(N, 1, (i, j) => { const p = f(i / N, cols[c + j]); p[1] += .035; return p; }, () => [1, 1, 1, 0], { flip: false, chunk: 99, U: (i, j) => [lerp(uv[0], uv[2], j), lerp(uv[1], uv[3], i / N)] });
     props.grid(4, 1, (i, j) => { const p = f(1, o + lerp(-hw, hw, i / 4)); p[1] += j ? .035 : -r.h - .1; return p; }, (i, j) => [...mul3(side, j ? 1 : .5), 0], { chunk: 99 });
-    if (half) for (const d of [-1, 1]) props.grid(N, 1, (i, j) => { const p = f(i / N, o + d * hw); if (j) p[1] += .035; else { const u = i / N; p[1] -= r.h * u * u * (1.6 - .6 * u) + .08; } return p; }, (i, j) => [...mul3(j ? '#ffd21f' : side, j ? 1 : .6), 0], { chunk: 99, flip: d > 0 }); }
+    if (half) for (const d of [-1, 1]) props.grid(N, 1, (i, j) => { const p = f(i / N, o + d * (j ? hw : hw + 1.2)); if (j) p[1] += .035; else { const u = i / N; p[1] -= r.h * u * u * (1.6 - .6 * u) + .08; } return p; }, (i, j) => [...mul3(j ? '#ffd21f' : side, j ? 1 : .6), 0], { chunk: 99, flip: d > 0 }); }
 }
 /** Hızlanma şeritleri: akan ok gölgelendiricisi, tek ağ */
 export function pads(t, U, { c1 = '#19e3ff', c2 = '#fff36b' } = {}) {
