@@ -5,7 +5,7 @@ import { cellRect } from './atlas.js';
 const { sin, cos, abs, sign, PI, min, max, round, hypot, pow } = Math;
 export const MAT = { // pürüz, metal, ışıma, kenar parıltısı
   paint: [.2, .1, 0, 0], satin: [.42, .05, 0, 0], plastic: [.34, 0, 0, 0], skin: [.55, 0, 0, .25], fur: [.88, 0, 0, .6], cloth: [.86, 0, 0, .35], rubber: [.86, 0, 0, .06], leather: [.5, 0, 0, .1], wood: [.55, 0, 0, 0],
-  chrome: [.1, 1, 0, 0], steel: [.32, .95, 0, 0], gold: [.22, 1, 0, 0], copper: [.24, 1, 0, 0], dark: [.75, 0, 0, 0], glass: [.05, .15, 0, 0], eye: [.1, 0, .1, 0], glow: [.5, 0, 1.6, 0], lamp: [.12, 0, .7, 0], puff: [.95, 0, .35, .4], decal: [.35, 0, .06, 0] };
+  chrome: [.1, 1, 0, 0], steel: [.32, .95, 0, 0], gold: [.22, 1, 0, 0], copper: [.24, 1, 0, 0], dark: [.75, 0, 0, 0], glass: [.05, .15, 0, 0], eye: [.1, 0, .1, 0], glow: [.5, 0, 1.6, 0], brake: [.5, 0, .85, 1], lamp: [.12, 0, .7, 0], puff: [.95, 0, .35, .4], decal: [.35, 0, .06, 0] };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 const arr3 = v => v == null ? [0, 0, 0] : v, arrS = v => v == null ? [1, 1, 1] : typeof v === 'number' ? [v, v, v] : v;
 

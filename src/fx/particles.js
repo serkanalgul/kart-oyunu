@@ -33,7 +33,7 @@ void main() {
   vec4 t = texture2D(uTex, vUv); float a = t.r; vec3 c = vC.rgb;
   if (vK.w > .01) { a = smoothstep(vK.y, vK.y + .55, a) * 1.12; c *= .62 + .3 * t.g + .22 * vK.z; } else c *= mix(t.g, 1., vK.x);
   a *= vC.a * clamp(vS, 0., 1.); if (a < .004) discard;
-  c = mix(c, vec3(1.) * max(1., max(c.r, max(c.g, c.b))), t.b * .5);
+  c = mix(c, vec3(1.) * max(1., max(c.r, max(c.g, c.b))), t.b * .34);
   emitFx(c, a, vK.x);
 }`;
 /** Hazır ayar. add: 0 örter .. 1 ışık; erode>0: duman gibi eriyerek kaybolur; mode 0 düz, 1 hız çizgisi, 2 taklalı kâğıt */

@@ -17,7 +17,7 @@ export function patch(mat, U, kind, extra = {}, key = '') {
     s.vertexShader = `varying vec3 vWP; uniform float uT; ${extra.vpars ?? ''}\n` + s.vertexShader.replace('#include <project_vertex>', `${extra.vertex ?? ''}\n#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;\n#endif\n vWP=(modelMatrix*q).xyz; }`);
     let f = s.fragmentShader; f = f.replace('#include <color_fragment>', (kind === 'road' ? '' : 'diffuseColor.rgb*=vColor.rgb;\n') + (extra.diffuse ?? ''));
     f = f.replace('#include <emissivemap_fragment>', (kind === 'road' ? 'totalEmissiveRadiance=vColor.a>.02?vColor.rgb*glowA(vColor.a,vWP):diffuseColor.rgb*vColor.rgb;' : `totalEmissiveRadiance=vec3(0.);\n#ifdef USE_EMISSIVEMAP\n totalEmissiveRadiance+=texture2D(emissiveMap,vEmissiveMapUv).rgb*emissive;\n#endif\n totalEmissiveRadiance+=vColor.rgb*glowA(vColor.a,vWP);`) + (extra.emissive ?? ''));
-    f = f.replace('#include <fog_fragment>', 'gl_FragColor.rgb=applyFog(gl_FragColor.rgb,vWP,1.);');
+    f = f.replace('#include <fog_fragment>', 'gl_FragColor.rgb=applyFog(gl_FragColor.rgb,vWP,' + (extra.fogK ?? '1.') + ');');
     s.fragmentShader = `varying vec3 vWP; ${FOG_GLSL}\n${extra.pars ?? ''}\n` + f; };
   mat.customProgramCacheKey = () => 'kitB-' + kind + key; return mat;
 }

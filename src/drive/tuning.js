@@ -14,7 +14,9 @@ export const T = {
   offroad: 0.62, offroadNitro: 0.85, offroadDecel: 17,
   gravity: 30, maxLaunch: 11, climbRate: 16, landBoostAir: 0.45,
   // bariyer
-  kartRadius: 0.95, wallBounce: 0.26, wallScrape: 3, wallLoss: 0.016, wallLossMax: 0.42, wallAlign: 6, wallAlignMax: 2.8,
+  kartRadius: 0.95, wallBounce: 0.26, wallScrape: 3, wallLoss: 0.016, wallLossMax: 0.42, wallAlign: 9, wallAlignMax: 5, wallFloor: 9, // wallFloor: bariyer boyunca en düşük hız
+  // kalkış hızı ve havada numara
+  startWindow: 0.35, startBoost: 0.8, trickAir: 0.12, trickBoost: 0.6, trickNitro: 0.1,
   // görünmez yardım (input.assist 0..1 ile çarpılır)
   assistTime: 0.6, assistWall: 0.16, assistWallMax: 0.95, assistEdge: 0.07, assistEdgeMax: 0.36, assistFollow: 0.28,
   // rüzgâr altı

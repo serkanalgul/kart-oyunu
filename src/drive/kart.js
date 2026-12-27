@@ -24,17 +24,17 @@ export class Kart {
     const f = t.frameAt(s); this.heading = this.prevHeading = f.heading; t.locate(this.pos.x, this.pos.z, -1, this.loc);
     this.dist = t.deltaS(0, this.loc.s); this.lap = 0; this.lapTimes = []; this.lapStart = 0; this.finished = false; this.finishTime = null; this.place = 1;
     Object.assign(this, { speed: 0, side: 0, vy: 0, grounded: true, airTime: 0, steer: 0, yawRate: 0, drifting: 0, driftTime: 0, driftLevel: 0, slipAngle: 0, boostTime: 0, boostPower: 1, nitro: 0.3, nitroOn: false, offroad: false, slip: 0, slipping: false, stun: 0, stunMax: 1, spin: 0, shield: 0, slow: 0, inv: 0, magnet: 0, item: null, itemRoll: 0, wrongWay: false, bumpCd: 0,
-      pitch: 0, accelG: 0, latG: 0, wallT: 0, wallDir: 0, stuck: 0, _drift: false, _arm: false, _exit: 0, _pad: null });
+      pitch: 0, accelG: 0, latG: 0, wallT: 0, wallDir: 0, stuck: 0, _drift: false, _arm: false, trick: 0, trickDir: 0, _trickRate: 0, _wait: true, _raw: false, _press: 9, _exit: 0, _pad: null });
   }
   get lapDist() { return this.dist; }
   boost(time, power = 1, source = 'pad') { this.boostPower = this.boostTime > 0 ? Math.max(this.boostPower, power) : power; if (time > this.boostTime) this.boostTime = time; bus.emit('boost', { kart: this, source, time }); }
   addNitro(v) { this.nitro = clamp(this.nitro + v, 0, 1); }
   /** Güçlerden gelen darbe. true: etkilendi */
   hit(kind, stun = 1.1) { if (this.inv > 0 || this.finished) return false; if (this.shield > 0) { this.shield = 0; this.inv = 0.6; bus.emit('shield:block', { kart: this, kind }); return false; }
-    this.stun = this.stunMax = stun; this.inv = stun + 1.4; this.boostTime = 0; this.endDrift(false); this.vel.multiplyScalar(0.4); bus.emit('hit', { kart: this, kind }); return true; }
+    this.stun = this.stunMax = stun; this.inv = stun + 1.4; this.boostTime = 0; this.trick = this.trickDir = 0; this.endDrift(false); this.vel.multiplyScalar(0.4); bus.emit('hit', { kart: this, kind }); return true; }
   endDrift(reward) { if (!this.drifting) return; const l = this.driftLevel; if (reward && l > 0) { this.boost(T.driftBoost[l - 1], 0.75 + l * 0.12, 'drift'); this.addNitro(T.driftNitro[l - 1]); } bus.emit('drift:end', { kart: this, level: reward ? l : 0 }); this.drifting = 0; this.driftTime = 0; this.driftLevel = 0; this._exit = T.driftExit; this._arm = false; }
   /** Pistin ortasına, yola bakarak geri koyar (tıkanma son çaresi) */
-  respawn() { const t = this.track, L = this.loc, lat = clamp(L.lat, -L.half * 0.5, L.half * 0.5); t.pointAt(L.s, lat, 0, this.pos); this.prev.copy(this.pos); this.heading = this.prevHeading = L.heading; this.vel.set(L.tx * 8, 0, L.tz * 8); this.vy = 0; this.grounded = true; this.stuck = 0; this.wallT = 0; this.yawRate = 0; this.inv = Math.max(this.inv, 1); }
+  respawn() { const t = this.track, L = this.loc, lat = clamp(L.lat, -L.half * 0.5, L.half * 0.5); t.pointAt(L.s, lat, 0, this.pos); this.prev.copy(this.pos); this.heading = this.prevHeading = L.heading; this.vel.set(L.tx * 8, 0, L.tz * 8); this.vy = 0; this.grounded = true; this.trick = this.trickDir = 0; this.stuck = 0; this.wallT = 0; this.yawRate = 0; this.inv = Math.max(this.inv, 1); }
 
   step(dt, active = true) {
     const inp = this.input, t = this.track, L = this.loc; this.prev.copy(this.pos); this.prevHeading = this.heading;
@@ -46,6 +46,12 @@ export class Kart {
     let v = this.vel.x * fx + this.vel.z * fz, side = this.vel.x * -fz + this.vel.z * fx; const v0 = v;
     const canDrive = active && this.stun <= 0;
 
+    // --- kalkış hızı: başlamadan önceki son 0,35 sn'de nitroya yeni basan kazanır, erken basana ceza yok
+    if (this._wait) { const raw = !!(inp.nitroRaw ?? inp.nitro); if (!active) { this._press += dt; if (raw && !this._raw) this._press = 0; this._raw = raw; } else { this._wait = false; if (this._press <= T.startWindow) { this.boost(T.startBoost, 1, 'start'); bus.emit('start:boost', { kart: this }); } } }
+    // --- havada numara: drift tuşuna yeni basış; ilerleme inişte 1'e varacak hızda
+    if (inp.drift && !this._drift && canDrive && !this.grounded && !this.trickDir && this.airTime > T.trickAir) { const h = Math.max(0, this.pos.y - L.ground), left = (this.vy + Math.sqrt(this.vy * this.vy + 2 * T.gravity * h)) / T.gravity;
+      if (left > 0.12) { this.trickDir = Math.abs(rawSteer) > 0.2 ? Math.sign(rawSteer) : (this.id & 1 ? -1 : 1); this._trickRate = 1 / clamp(left, 0.2, 0.7); bus.emit('trick', { kart: this }); } }
+    if (this.trickDir) this.trick = Math.min(1, this.trick + this._trickRate * dt);
     // --- drift. Tuş basılıyken yön verilince başlar (önce tuş sonra yön de olur); havada basılırsa inişte başlar.
     if (inp.drift && !this._drift) this._arm = true; if (!inp.drift) this._arm = false; this._drift = !!inp.drift;
     if (canDrive && this._arm && !this.drifting && this.grounded && v > T.driftMinSpeed && Math.abs(rawSteer) > 0.25) { this.drifting = Math.sign(rawSteer); this.driftTime = 0; this.driftLevel = 0; this._age = 0; this._exit = 0; bus.emit('drift:start', { kart: this }); }
@@ -75,7 +81,7 @@ export class Kart {
     const rel = wrapAngle(this.heading - L.heading); // + = yolun soluna bakıyor
     if (canDrive) {
       yaw += this.assistYaw(+inp.assist || 0, v, yaw);
-      if (this.wallT > 0) yaw += this.wallYaw(rel, Math.abs(rawSteer) > 0.3);
+      if (this.wallT > 0) { if (yaw * this.wallDir > 0) yaw *= 0.1; yaw += this.wallYaw(rel, Math.abs(rawSteer) > 0.3); }
       if (inp.throttle > 0 && inp.brake <= 0 && !this.drifting) { // ters dönmüş ya da takılmış: yola yumuşakça çevir
         if (this.stuck > T.stuckTime) yaw = clamp(rel * 5, -3, 3); else if (this.wrongWay && this.stun <= 0 && Math.abs(rawSteer) < 0.3) yaw += (Math.abs(L.lat) > L.half - 2 ? Math.sign(L.lat) : Math.sign(rel || 1)) * 2.3;
       }
@@ -97,6 +103,8 @@ export class Kart {
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; const s0 = L.s; t.locate(this.pos.x, this.pos.z, L.hint, L);
     this.dist += t.deltaS(s0, L.s); this.wrongWay = Math.cos(this.heading - L.heading) < -0.3 && av > 1;
     this.barrier(dt);
+    if (this.wallT > 0 && canDrive && inp.throttle > 0 && inp.brake <= 0) { // bariyerde çakılma yok: yol boyunca hız tabanı
+      const al = this.vel.x * L.tx + this.vel.z * L.tz, dir = Math.abs(rel) > 2.3 && al < 0 ? -1 : 1, add = Math.min(T.wallFloor - al * dir, 90 * dt); if (add > 0) { this.vel.x += L.tx * dir * add; this.vel.z += L.tz * dir * add; this.speed = this.vel.x * fx + this.vel.z * fz; } }
     this.offroad = !L.onRoad && this.grounded;
     if (canDrive && inp.throttle > 0 && inp.brake <= 0 && Math.abs(this.speed) < 2.5) { this.stuck += dt; if (this.stuck > T.stuckTime) { this.vel.x += (L.tx * 14 - L.rx * Math.sign(L.lat) * 5) * dt; this.vel.z += (L.tz * 14 - L.rz * Math.sign(L.lat) * 5) * dt; } if (this.stuck > T.respawnTime) this.respawn(); } else if (Math.abs(this.speed) > 6 || !active || inp.brake > 0) this.stuck = 0;
 
@@ -140,7 +148,7 @@ export class Kart {
       else { this.pos.y += clamp(g - this.pos.y, -T.climbRate * dt, T.climbRate * dt); this.vy = lerp(this.vy, clamp(gv, -14, 14), 0.5); }
     }
     if (!this.grounded) { this.airTime += dt; this.vy -= T.gravity * dt; this.pos.y += this.vy * dt;
-      if (this.pos.y <= g) { const imp = Math.max(0, gv - this.vy); this.pos.y = g; this.grounded = true; this.vy = clamp(gv, -14, 14); bus.emit('land', { kart: this, impact: imp, air: this.airTime }); if (this.airTime > T.landBoostAir && canDrive) this.boost(0.5, 0.7, 'land'); } }
+      if (this.pos.y <= g) { const imp = Math.max(0, gv - this.vy); this.pos.y = g; this.grounded = true; this.vy = clamp(gv, -14, 14); bus.emit('land', { kart: this, impact: imp, air: this.airTime }); if (this.trickDir) { this.trick = this.trickDir = 0; if (canDrive) { this.boost(T.trickBoost, 0.85, 'trick'); this.addNitro(T.trickNitro); bus.emit('trick:land', { kart: this }); } } else if (this.airTime > T.landBoostAir && canDrive) this.boost(0.5, 0.7, 'land'); } }
     // Yüzey normali (görsel): uçarken burun uçuş yayını izler, inişe doğru hafif aşağı bakar
     const air = !this.grounded, sl = air ? clamp(this.vy / Math.max(12, Math.abs(al)), -0.42, 0.3) * 0.85 - 0.03 : L.slope + rs, bk = air ? L.bank * 0.4 : L.bank;
     const nx = -L.tx * sl - L.rx * bk, nz = -L.tz * sl - L.rz * bk, q = 1 - Math.exp(-(air ? 7 : 14) * dt), nl = Math.hypot(nx, 1, nz), U = this.up;

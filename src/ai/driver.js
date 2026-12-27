@@ -5,21 +5,23 @@ import { racingLine } from './line.js';
 
 // Kişilik: aggr (sollama/temas cesareti), drift (drift isteği), greed (kapsül/küre peşine düşme), calm (güç saklama)
 const PERSONA = { zipir: [.8, .95, .7, .2], pofuduk: [.9, .45, .5, .6], nine: [1, .7, .4, .1], marti: [.6, .7, .9, .4], riza: [.5, .7, .6, .8], mirnav: [.4, 1, .6, .5], ferit: [.3, .8, .5, .9], golyat: [1, .5, .8, .2] };
-/** Zorluk: s = beceri kayması, v = temel hız çarpanı, up/down = görünmez bant sınırları, use = güç saldırganlığı */
-export const DIFF = { kolay: { s: -.32, v: .932, up: .04, down: .075, use: .5 }, normal: { s: -.16, v: .95, up: .055, down: .06, use: .8 }, zor: { s: .04, v: .966, up: .06, down: .05, use: 1.15 } };
+/** Zorluk: s = beceri kayması, v = temel hız çarpanı, up/down = görünmez bant sınırları, use = güç saldırganlığı,
+ *  lead = 7 rakibin (güçlüden zayıfa) oyuncuya göre tutmak istediği mesafe (m, + önde): grup oyuncunun çevresinde yayılır */
+export const DIFF = { kolay: { s: -.32, v: .93, up: .035, down: .13, use: .5, lead: [40, 5, -20, -40, -60, -80, -100] }, normal: { s: -.16, v: .94, up: .055, down: .125, use: .8, lead: [62, 38, 15, -8, -32, -55, -80] }, zor: { s: .04, v: .962, up: .06, down: .06, use: 1.15, lead: [90, 70, 50, 30, 10, -10, -35] } };
 
 export function createDriver(kart, game, { skill = .8, seed = 1 } = {}) {
   const t = game.track, line = racingLine(t), level = ['kolay', 'normal', 'zor'][game.opts?.difficulty] ?? game.opts?.difficulty, D = DIFF[level] ?? DIFF.normal /* arayüz 0|1|2 verir */, rival = !kart.isPlayer, sk = clamp(rival ? skill + D.s : skill, .1, 1), r = rng((seed * 7919 + (game.opts?.seed ?? 0) * 104729 + 13) >>> 0);
   const [aggr, driftLove, greed, calm] = PERSONA[kart.character?.id] ?? [.6, .7, .6, .5], baseTop = kart._baseTop ??= kart.top, form = rival ? (r() - .5) * .024 : 0; // günün formu
+  const lead = rival ? D.lead[clamp(Math.round((1 - skill) / .45 * 7), 0, 6)] + (r() - .5) * 24 : 0;
   const shift = rival ? (r() - .5) * 1.7 : 0, inp = kart.input, seen = new Map();
-  let lat = kart.loc.lat, corner = 0, cornerOk = true, target = 1, driftDir = 0, slipUp = 0, slipNext = 5 + r() * 8, wob = r() * 9, side = 0, sideT = 0, holdT = 0, useAt = 0, lastItem = null, box = null, boxRow = -1, balT = 0, dodge = 0, dodgeT = 0, still = 0, mv = 1, wasNitro = false;
+  let lat = kart.loc.lat, corner = 0, cornerOk = true, target = 1, driftDir = 0, slipUp = 0, slipNext = 5 + r() * 8, wob = r() * 9, side = 0, sideT = 0, holdT = 0, useAt = 0, lastItem = null, box = null, boxRow = -1, balT = 0, dodge = 0, dodgeT = 0, still = 0, mv = 1, wasNitro = false, air = false, tricky = false, trickT = 0, back = 0;
   const ramps = t.ramps.map(p => ({ s: p.s, len: p.len, turn: line.turn(p.s + p.len, 34) })).filter(p => Math.abs(p.turn) > .38);
   // Kişisel kaydırma: çizginin üstüne üst üste binmesinler
   const edge = f => f.w / 2 - 1.15;
   const F = {}, F2 = {};
 
-  function balance(dt) { if (!rival || (balT -= dt) > 0) return; balT = .25; const P = game.player; if (!P) return; const gap = P.dist - kart.dist; // + : oyuncu önde
-    let m = gap > 0 ? D.up * clamp((gap - 8) / 90, 0, 1) : -D.down * clamp((-gap - 5) / 70, 0, 1); if (P.finished || game.mode === 'time') m = 0; mv = lerp(mv, D.v * (1 + form + (skill - .77) * .05) * (1 + m), .3); kart.top = baseTop * mv; }
+  function balance(dt) { if (!rival || (balT -= dt) > 0) return; balT = .25; const P = game.player; if (!P) return; const gap = P.dist - kart.dist + lead; // + : hedef mesafesinin gerisinde
+    let m = gap > 0 ? D.up * clamp(gap / 55, 0, 1) : D.down * clamp(gap / 70, -1, 0); if (P.finished || game.mode === 'time') m = 0; mv = lerp(mv, D.v * (1 + form + (skill - .77) * .05) * (1 + m), .3); kart.top = baseTop * mv; }
 
   /** Kapsül/küre/şerit çekimi: hedef yanal konumu döndürür ya da null */
   function lure(s, v) { const it = game.items; let best = null, bw = 0; const want = !kart.item && !(kart.itemRoll > 0);
@@ -44,7 +46,7 @@ export function createDriver(kart, game, { skill = .8, seed = 1 } = {}) {
     const use = rival ? D.use : 1, soft = rival && fk?.isPlayer && level === 'kolay' ? .35 : 1; let p = 0; // saniyedeki olasılık
     switch (kart.item) {
       case 'turbo': p = straight && kart.boostTime < .1 && !kart.offroad ? 4 : holdT > 9 ? 1 : 0; break;
-      case 'fuze': p = fk && front > 7 && front < 75 && fk.inv <= 0 ? 1.3 * use * soft : kart.place === 1 ? .25 : .05; if (fk?.shield > 0) p *= .15; break;
+      case 'fuze': p = fk && front > 7 && front < 75 && fk.inv <= 0 && !(fk.mercy > 0) ? 1.3 * use * soft : kart.place === 1 ? .25 : .05; if (fk?.shield > 0) p *= .15; break;
       case 'kalkan': p = kart.shield > 0 ? 0 : (kart.warn ?? 0) > .08 ? 7 * sk + 1 : holdT > 9 + calm * 6 ? .8 : 0; break;
       case 'yag': p = back > 3 && back < 20 && bl < 3 ? 1.7 * use : holdT > 10 ? .5 : 0; if (!kart.grounded) p = 0; break;
       case 'simsek': p = kart.place > 2 || holdT > 8 ? .8 * use : 0; break;
@@ -79,11 +81,16 @@ export function createDriver(kart, game, { skill = .8, seed = 1 } = {}) {
     // --- direksiyon
     let steer; if (drifting && drift) steer = drifting * clamp((need * drifting / hand - T.driftBase) / T.driftSteer, -1, 1); else { const rate = lerp(T.turnLow, T.turnHigh, clamp(v / T.maxSpeed, 0, 1)) * hand; steer = clamp(need / rate, -1, 1); if (drift) steer = cd * Math.max(.45, Math.abs(steer)); }
     if (kart.speed < 6) steer = clamp(-herr * 2.4, -1, 1); inp.steer = steer; inp.drift = drift;
+    // --- havada numara: her uçuşta bir kez karar, kısa bir drift basışı
+    if (kart.grounded) { air = false; trickT = 0; } else { if (!air) { air = true; tricky = !inp.drift && !kart.finished && r() < (rival ? .15 + .45 * driftLove * (.5 + sk * .5) : .95); trickT = .16 + r() * .1; }
+      if (tricky && !drifting) { trickT -= dt; inp.drift = trickT < 0 && trickT > -.1; } }
     // --- hız: çizginin istediği dönüş yapılamayacaksa gazı kes
     const cap = (drifting ? (T.driftBase + T.driftSteer * .8) : T.turnHigh * 1.02) * hand, vmax = cap / Math.max(kMax, .002) * (.95 + sk * .08); inp.throttle = kart.finished ? .62 : Math.abs(herr) > 1 && v > 12 ? .4 : 1; inp.brake = 0;
     if (v > vmax * 1.12) { inp.throttle = 0; if (v > vmax * 1.3) inp.brake = .55; } else if (v > vmax * 1.04) inp.throttle = .35;
     // rampadan sonra viraj varsa: içten ve ölçülü uç (havada dönülmez)
     let fly = 0; for (const p of ramps) { const d = t.deltaS(s, p.s + p.len); if (d > -2 && d < 48) fly = p.turn; } if (fly) { if (drifting ? drifting !== Math.sign(fly) : false) inp.drift = false; if (v > 31 && !kart.finished) { inp.throttle = 0; if (v > 35) inp.brake = .5; } }
+    // ters yön: önce yavaşla, sonra dön; 2,5 sn'de toparlanamazsa yola geri koy (duvar boyunca geri gitmesin)
+    if (Math.abs(wrapAngle(kart.heading - L.heading)) > 1.75 && !kart.finished) { back += dt; if (Math.abs(herr) > 1.6) { inp.drift = false; inp.steer = herr > 0 ? -1 : 1; if (v > 8 && kart.speed > 0) { inp.throttle = 0; inp.brake = 1; } } if (back > 2.5) { back = 0; kart.respawn?.(); lat = kart.loc.lat; } } else back = 0;
     // --- nitro
     const last = t.length * (game.laps ?? 3) - kart.dist < 260; if (kart.finished) wasNitro = false; else if (fly) wasNitro = false; else if (wasNitro) wasNitro = kart.nitro > .02 && kMax * v < 1.25 && Math.abs(herr) < .5 && !kart.offroad; else wasNitro = kart.boostTime < .15 && !drifting && (straight || kart.nitro > .6 && kMax * v < .5 + kart.nitro * .4 && Math.abs(herr) < .25) && !kart.offroad && (kart.nitro > lerp(.85, .34, sk) || last && kart.nitro > .1) && !(kart.slip > .5);
     inp.nitro = wasNitro; items(dt, s, v, straight);

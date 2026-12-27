@@ -54,13 +54,13 @@ export function signAtlas(renderer) {
   }), { renderer, aniso: 8 });
 }
 export function roadTexture(renderer) {
-  const r = rng(12), W = 1024, H = 1024; return tex(canvas(W, H, x => { x.fillStyle = '#4a4870'; x.fillRect(0, 0, W, H); for (let i = 0; i < 46; i++) blob(x, W, H, r() * W, r() * H, 60 + r() * 170, 40 + r() * 170, r() < .5 ? '#2c2a4e' : '#6a689a', .16 + r() * .2);
-    for (const c of [.18, .31, .69, .82]) { x.fillStyle = 'rgba(24,20,52,.18)'; x.fillRect(c * W - 34, 0, 68, H); } speckle(x, W, H, 15000, r, ['#0f0d28', '#9c9ad0', '#2a2850', '#7674a8'], 1, 3.2, .10, .42);
+  const r = rng(12), W = 1024, H = 1024; return tex(canvas(W, H, x => { x.fillStyle = '#2e3446'; x.fillRect(0, 0, W, H); for (let i = 0; i < 46; i++) blob(x, W, H, r() * W, r() * H, 60 + r() * 170, 40 + r() * 170, r() < .5 ? '#1d2230' : '#454d63', .16 + r() * .2);
+    for (const c of [.18, .31, .69, .82]) { x.fillStyle = 'rgba(24,20,52,.18)'; x.fillRect(c * W - 34, 0, 68, H); } speckle(x, W, H, 15000, r, ['#0b0e18', '#7f8aa6', '#1f2433', '#59627a'], 1, 3.2, .10, .42);
     for (let k = 0; k < 7; k++) { x.strokeStyle = 'rgba(18,14,42,.55)'; x.lineWidth = 2; let px = r() * W, py = r() * H; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 9; j++) { px += (r() - .5) * 70; py += 10 + r() * 34; x.lineTo(px, py); } x.stroke(); }
-    for (let k = 0; k < 5; k++) { const a = r() * W * .8 + 60, b = r() * (H - 260) + 30, w = 60 + r() * 130, h = 80 + r() * 150; x.fillStyle = 'rgba(38,36,70,.55)'; x.fillRect(a, b, w, h); x.strokeStyle = 'rgba(16,12,40,.6)'; x.lineWidth = 3; x.strokeRect(a, b, w, h); }
-    for (let k = 0; k < 2; k++) { const a = W * (k ? .60 : .40), b = 180 + k * 520; x.fillStyle = '#35335c'; x.beginPath(); x.arc(a, b, 30, 0, 7); x.fill(); x.strokeStyle = '#8886b8'; x.lineWidth = 4; x.stroke(); x.lineWidth = 2; for (let j = -2; j < 3; j++) { x.beginPath(); x.moveTo(a - 22, b + j * 9); x.lineTo(a + 22, b + j * 9); x.stroke(); } }
+    for (let k = 0; k < 5; k++) { const a = r() * W * .8 + 60, b = r() * (H - 260) + 30, w = 60 + r() * 130, h = 80 + r() * 150; x.fillStyle = 'rgba(24,28,42,.55)'; x.fillRect(a, b, w, h); x.strokeStyle = 'rgba(16,12,40,.6)'; x.lineWidth = 3; x.strokeRect(a, b, w, h); }
+    for (let k = 0; k < 2; k++) { const a = W * (k ? .60 : .40), b = 180 + k * 520; x.fillStyle = '#20263a'; x.beginPath(); x.arc(a, b, 30, 0, 7); x.fill(); x.strokeStyle = '#8886b8'; x.lineWidth = 4; x.stroke(); x.lineWidth = 2; for (let j = -2; j < 3; j++) { x.beginPath(); x.moveTo(a - 22, b + j * 9); x.lineTo(a + 22, b + j * 9); x.stroke(); } }
     const line = (a, w, c, seg) => { x.fillStyle = c; for (const [s, e] of seg) x.fillRect(a - w / 2, s * H, w, (e - s) * H); }; line(26, 13, '#dff6ff', [[0, 1]]); line(W - 26, 13, '#dff6ff', [[0, 1]]); for (const c of [.335, .665]) line(c * W, 12, '#cfc8ff', [[.04, .24], [.54, .74]]); line(W / 2 - 9, 7, '#ffcf5a', [[0, 1]]); line(W / 2 + 9, 7, '#ffcf5a', [[0, 1]]);
-    x.globalCompositeOperation = 'source-over'; speckle(x, W, H, 2600, r, ['#4a4870', '#3a3860'], 2, 6, .3, .8);
+    x.globalCompositeOperation = 'source-over'; speckle(x, W, H, 2600, r, ['#2e3446', '#262b3b'], 2, 6, .3, .8);
     for (let k = 0; k < 8; k++) { const a = W * (.2 + r() * .6), b = (r() - .5) * 90; x.strokeStyle = 'rgba(14,10,34,.30)'; x.lineWidth = 11; for (const d of [0, 74]) { x.beginPath(); x.moveTo(a + d, 0); x.bezierCurveTo(a + d + b, H * .3, a + d - b, H * .7, a + d, H); x.stroke(); } }
   }), { repeat: true, renderer, aniso: 8 });
 }

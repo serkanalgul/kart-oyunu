@@ -47,14 +47,17 @@ export function groundMat(U, { slope = [.2, .34], grain = .5, macro = .35, scale
 }
 /** Kalabalık: gömlek rengi örnek renginden, ten kendi rengi (uv.x > .01) */
 export function crowdMat(U) { const m = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), U, 'kalabalik', { sway: true, inst: true }); m.defines = { KALABALIK: 1 }; return m; }
-export function propMat(U, atlas) {
-  return patch(new THREE.MeshLambertMaterial({ vertexColors: true, map: atlas, side: THREE.DoubleSide }), U, 'prop', { sway: true, body: `{ vec4 d = texture2D(uDetail, vec2(vWPos.x+vWPos.y*.71, vWPos.z+vWPos.y*.53)*.21); float s = texture2D(uShade, (vWPos.xz-uG.xy)*uG.z).g; diffuseColor.rgb *= (.8+.4*d.g)*(.88+.24*d.b); }` });
+/** fade: [a, b, yön] a..b metre arasında noktalı geçiş; yön 0: uzaklaşınca kaybolur, 1: uzaklaşınca belirir (aynı desenin tümleyeni) */
+export function propMat(U, atlas, fade) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: atlas, side: THREE.DoubleSide }); if (fade) mat.userData.uni = { uFade: { value: new THREE.Vector3(...fade) } };
+  return patch(mat, U, fade ? 'propF' : 'prop', { sway: true, pars: fade ? 'uniform vec3 uFade;' : '', body: `${fade ? `{ float f = smoothstep(uFade.x, uFade.y, distance(vWPos.xz, cameraPosition.xz)), n = .002 + .996*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if ((n < f) != (uFade.z > .5)) discard; }` : ''}{ vec4 d = texture2D(uDetail, vec2(vWPos.x+vWPos.y*.71, vWPos.z+vWPos.y*.53)*.21); float s = texture2D(uShade, (vWPos.xz-uG.xy)*uG.z).g; diffuseColor.rgb *= (.8+.4*d.g)*(.88+.24*d.b); }` });
 }
 /** edge: yol kenarını zemin boyasıyla kaynaştırma genişliği (u), sheen: güneş parıltısı */
-export function roadMat(U, map, { edge = .05, sheen = .16, wide = .16 } = {}) {
-  return patch(new THREE.MeshLambertMaterial({ map }), U, `yol${edge}${sheen}`, { body: `
+export function roadMat(U, map, { edge = .05, sheen = .16, tone = 1, sat = 1, line } = {}) {
+  return patch(new THREE.MeshLambertMaterial({ map }), U, `yol${edge}${sheen}${tone}${sat}${line}`, { body: `
  { vec2 g = (vWPos.xz-uG.xy)*uG.z; vec4 d1 = texture2D(uDetail, vWPos.xz*.16), d2 = texture2D(uDetail, vWPos.xz*.027+.1);
   float e = 1. - abs(vMapUv.x-.5)*2.; float k = 1. - smoothstep(0., ${edge.toFixed(3)}, e - (d1.g-.42)*${(edge * 1.6).toFixed(3)});
-  diffuseColor.rgb *= .84 + .32*d2.g + (d1.r-.5)*.16; vec3 gc = texture2D(uGround, g).rgb*(1.+(d1.r-.5)*.8); diffuseColor.rgb = mix(diffuseColor.rgb, gc, k*.92);
+  diffuseColor.rgb *= .84 + .32*d2.g + (d1.r-.5)*.16; vec3 gc = texture2D(uGround, g).rgb*(1.+(d1.r-.5)*.8); ${tone !== 1 || sat !== 1 ? `diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), diffuseColor.rgb, ${sat.toFixed(2)})*${tone.toFixed(2)};` : ''} diffuseColor.rgb = mix(diffuseColor.rgb, gc, k*.92);
+  ${line ? `{ float a = ${line[0].toFixed(4)}, b = ${line[1].toFixed(4)}, w = fwidth(e) + .002, q = e + (d1.g-.5)*.012; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.87,.76), smoothstep(a-w, a+w, q)*(1.-smoothstep(b-w, b+w, q))*(.62+.38*smoothstep(.3,.55,d1.r))); }` : ''}
   diffuseColor.rgb *= shadeAt(); }`, emis: `{ vec3 vd = normalize(vWPos-cameraPosition); float sp = max(dot(reflect(vd, vec3(0.,1.,0.)), uSunDir), 0.); float fr = 1.+vd.y; totalEmissiveRadiance += vec3(1.,.93,.8)*pow(sp, 14.)*${sheen.toFixed(2)}*fr; }` });
 }

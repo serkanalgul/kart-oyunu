@@ -19,7 +19,7 @@ const body = {
 };
 /** Arayüzde kullanılabilecek ad ve vurgu rengi */
 export const ITEM_INFO = {
-  turbo: { name: 'Turbo', color: '#ff8a1f' }, fuze: { name: 'Fişek', color: '#ff3d7f' }, kalkan: { name: 'Balon', color: '#37c8f5' },
-  yag: { name: 'Çay Gölü', color: '#d8501a' }, simsek: { name: 'Şimşek', color: '#8f76ff' }, miknatis: { name: 'Mıknatıs', color: '#19c98f' },
+  turbo: { name: 'Turbo', color: '#ff8a1f', tip: 'Kısa süre uçurur' }, fuze: { name: 'Fişek', color: '#ff3d7f', tip: 'Öndekini kovalar, patlar' }, kalkan: { name: 'Balon', color: '#37c8f5', tip: 'Bir darbeyi engeller' },
+  yag: { name: 'Çay Gölü', color: '#d8501a', tip: 'Arkaya kaygan göl döker' }, simsek: { name: 'Şimşek', color: '#8f76ff', tip: 'Öndekilerin hepsini yavaşlatır' }, miknatis: { name: 'Mıknatıs', color: '#19c98f', tip: 'Öndekine çeker, küre toplar' },
 };
 export function itemIcon(id) { return body[id] ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">${body[id]}</svg>` : ''; }

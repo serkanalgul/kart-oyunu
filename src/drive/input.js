@@ -62,6 +62,8 @@ export const controls = {
   reducedMotion: !!G.matchMedia?.('(prefers-reduced-motion: reduce)').matches, // kamera sarsıntısı/sinematik azaltma
   /** 'idle'|'asking'|'ok'|'denied' (izin yok)|'gesture' (dokunuşla çağrılmalı)|'insecure' (HTTPS yok)|'unsupported'|'silent' (izin var, veri gelmiyor) */
   get tiltStatus() { return tilt.status; },
+  /** Nitro tuşunun ham hali (geri sayımda oyun input.nitro'yu kapatır, input.nitroRaw kapanmaz) */
+  nitroRaw: false,
   /** Nötrden sapma, derece (+ sağ). Ayar ekranında gösterge için */
   get tiltAngle() { return (this.invert ? -1 : 1) * (tilt.angle - tilt.neutral); },
   /** Eğme verisi şu an canlı mı */
@@ -85,6 +87,6 @@ export const controls = {
   read(out) {
     readPad(); const t = this.touch, kb = (key('ArrowRight') || key('KeyD') ? 1 : 0) - (key('ArrowLeft') || key('KeyA') ? 1 : 0), btn = kb || clamp(+t.steer || 0, -1, 1);
     let st = rampTo(btn); if (!btn && pad.steer) st = ramp = pad.steer; else if (this.mode === 'tilt' && !btn && Math.abs(ramp) < 0.02) st = this.tiltSteer();
-    out.steer = clamp(st, -1, 1); out.brake = key('ArrowDown') || key('KeyS') || t.brake || pad.brake ? 1 : 0; out.throttle = out.brake ? 0 : 1; out.drift = key('Space') || t.drift || pad.drift; out.nitro = key('ShiftLeft') || key('KeyN') || t.nitro || pad.nitro; out.item = key('KeyE') || key('Enter') || t.item || pad.item; out.assist = this.assist; return out; },
+    out.steer = clamp(st, -1, 1); out.brake = key('ArrowDown') || key('KeyS') || t.brake || pad.brake ? 1 : 0; out.throttle = out.brake ? 0 : 1; out.drift = key('Space') || t.drift || pad.drift; out.nitro = key('ShiftLeft') || key('KeyN') || t.nitro || pad.nitro; out.nitroRaw = this.nitroRaw = !!out.nitro; out.item = key('KeyE') || key('Enter') || t.item || pad.item; out.assist = this.assist; return out; },
 };
 bus.on('countdown', e => { if (e.n === 1 && controls.mode === 'tilt' && controls.autoCalibrate) controls.calibrate(); });

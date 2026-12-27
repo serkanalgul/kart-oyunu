@@ -67,7 +67,7 @@ void main(){ vec3 n=normalize(vN), v=normalize(vV); float ndv=max(dot(n,v),0.); 
 const bubF = `varying vec3 vN,vV,vL; varying float vK; uniform float uT; uniform vec3 uSun; ${FOGF}
 void main(){ vec3 n=normalize(vN), v=normalize(vV); float ndv=max(dot(n,v),0.), f=pow(1.-ndv,2.1); float h=ndv*3.+sin(vL.x*2.+uT*1.3)*.5+sin(vL.y*3.-uT*1.7)*.4;
  vec3 ir=.5+.5*cos(6.2831*(h*.33+vec3(0.,.33,.67))); float sp=pow(max(dot(reflect(-normalize(vec3(.4,.8,-.3)),n),v),0.),60.)+pow(max(dot(reflect(-uSun,n),v),0.),40.);
- vec3 c=mix(vec3(.05,.5,1.),ir,.38)*(.6+f*.9)+sp*1.5; gl_FragColor=vec4(c,clamp(f*1.35+.15+sp*.9+smoothstep(.55,.62,sin(h*4.+uT))*.03,0.,.95));
+ vec3 c=mix(vec3(.05,.5,1.),ir,.38)*(.6+f*.9)+sp*1.5; gl_FragColor=vec4(c,clamp(f*1.35+.15+sp*.9+smoothstep(.55,.62,sin(h*4.+uT))*.03,0.,.95)*vK);
  ${OUT} }`;
 const poolV = `varying vec2 vP; varying vec3 vW; varying float vK; attribute float aLife; varying float vF; ${FOGV}
 void main(){ vP=position.xz; vK=instanceMatrix[3].x+instanceMatrix[3].z; vF=aLife; vec4 wp=modelMatrix*instanceMatrix*vec4(position,1.); vW=wp.xyz; vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;
@@ -97,8 +97,9 @@ export function createItemVisuals(scene, sunDir, { capsules, orbs, karts }) {
   const v = { root, uT, MAX_POOL: 16, MAX_ROCKET: 12, MAX_GLOW: 260,
     core: inst(capsuleCore(), solid, capsules, 'kapsulIci'), shell: inst(capsuleShell(), mat(shellV, shellF, U, glass), capsules, 'kapsulCam', 3), orb: inst(orbGeo(), mat(shellV, orbF, U), orbs, 'kure'),
     pool: inst(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), mat(poolV, poolF, U, { ...glass, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 16, 'gol', 1),
-    rocket: inst(rocketGeo(), solid, 12, 'roket'), bubble: inst(new THREE.IcosahedronGeometry(1, 4), mat(shellV, bubF, U, glass), karts, 'balon', 4), magnet: inst(magnetGeo(), solid, karts, 'miknatis') };
+    rocket: inst(rocketGeo(), solid, 12, 'roket'), bubble: inst(new THREE.IcosahedronGeometry(1, 4), mat(shellV.replace('varying vec3 vN', 'attribute float aFade; varying vec3 vN').replace(/vK=[^;]*;/, 'vK=aFade;'), bubF, U, glass), karts, 'balon', 4), magnet: inst(magnetGeo(), solid, karts, 'miknatis') };
   v.life = new THREE.InstancedBufferAttribute(new Float32Array(16), 1).setUsage(THREE.DynamicDrawUsage); v.pool.geometry.setAttribute('aLife', v.life);
+  v.fade = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, karts)).fill(1), 1).setUsage(THREE.DynamicDrawUsage); v.bubble.geometry.setAttribute('aFade', v.fade);
   const n = v.MAX_GLOW, gg = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); gg.index = q.index; gg.setAttribute('position', q.attributes.position); const A = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s).setUsage(THREE.DynamicDrawUsage); gg.setAttribute(k, a); return a; };
   v.gP = A('aP', 4); v.gC = A('aC', 4); v.gS = A('aS', 1); gg.instanceCount = 0; const gm = new THREE.Mesh(gg, mat(glowV, glowF, U, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); gm.frustumCulled = false; gm.renderOrder = 5; gm.name = 'isilti'; root.add(gm);
   let gn = 0; v.glowStart = () => { gn = 0; };

@@ -18,8 +18,12 @@ const I = {
   user: `<path fill="currentColor" d="M24 4a10 10 0 1 1-.01 0zM6 44c0-12 7-17 18-17s18 5 18 17z"/>`, retry: `<path ${L} stroke-width="6" d="M38 17A16 16 0 1 0 40 27"/><path fill="currentColor" d="M44 5v18H27z"/>`, home: `<path fill="currentColor" d="M24 4l21 18h-6v21H28V30h-8v13H9V22H3z"/>`,
   uturn: `<path ${L} stroke-width="7" d="M13 42V21c0-14 22-14 22 0v5"/><path fill="currentColor" d="M22 24h25L35 41z"/>`, share: `<path ${L} stroke-width="4" d="M15 19H9v23h30V19h-6M24 30V7"/><path fill="currentColor" d="M14 14L24 3l10 11z"/>`, plus: `<path ${L} stroke-width="4" d="M8 8h32v32H8z"/><path fill="currentColor" d="M21 15h6v6h6v6h-6v6h-6v-6h-6v-6h6z"/>`,
   del: `<path fill="currentColor" fill-rule="evenodd" d="M16 9h29v30H16L3 24zM22 18l6 6-6 6 4 4 6-6 6 6 4-4-6-6 6-6-4-4-6 6-6-6z"/>`, check: `<path ${L} stroke-width="7" d="M9 25l10 10L39 12"/>`, wifi: `<path fill="currentColor" d="M4 18c11-11 29-11 40 0l-5 5c-9-8-21-8-30 0zM13 27c6-6 16-6 22 0l-5 5c-4-3-8-3-12 0zM24 34l5 5-5 5-5-5z"/>`, phone: `<path fill="currentColor" fill-rule="evenodd" d="M14 3h20v42H14zM18 8v29h12V8z"/>`,
+  list: `<path fill="currentColor" d="M6 8h7l-1 8H5zM17 8h27l-1 8H16zM5 20h7l-1 8H4zM16 20h27l-1 8H15zM4 32h7l-1 8H3zM15 32h27l-1 8H14z"/>`,
   ghost: `<path fill="currentColor" fill-rule="evenodd" d="M8 44V20C8 0 40 0 40 20v24l-6-6-5 6-5-6-5 6-5-6zM16 17v8h5v-8zM27 17v8h5v-8z"/>`,
 };
+/** Madalya: kurdele + sekizgen pul, içinde bayrak dikişi */
+const MED = { altin: ['#ffcf1f', '#c98500'], gumus: ['#dfe8f5', '#7f8fae'], bronz: ['#ff9d5c', '#a8501c'] };
+export const medal = k => w(`<path d="M11 3h10l5 15-8 4zM37 3H27l-5 15 8 4z" fill="#ff4a2a" stroke="${K}" stroke-width="2.500" stroke-linejoin="round"/><path d="M18 16h12l8 8v10l-8 8H18l-8-8V24z" fill="${MED[k][0]}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M19 21h10l5 5v6l-5 5H19l-5-5v-6z" fill="none" stroke="${MED[k][1]}" stroke-width="2.500"/><path d="M20 25h5v4h5v4h-5v-4h-5z" fill="${MED[k][1]}"/>`);
 export const ic = n => w(I[n] ?? '');
 /** Logo: iki satır, alev kuyruklu, damalı şerit */
 export const logo = () => `<svg class="logo" viewBox="0 0 420 186" role="img" aria-label="Nitro Tayfa"><g transform="rotate(-3 210 93)">

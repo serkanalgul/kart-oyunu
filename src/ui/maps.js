@@ -19,4 +19,6 @@ const scenes = {
   kar: `<path fill="#5aa9ea" d="M0 0h200v110H0z"/><path fill="#a9dcfa" d="M0 44h200v40H0z"/><path fill="#7fbdf0" d="M0 74l30-44 22 28 34-50 38 56 24-30 52 46v40H0z"/><path fill="#fff" d="M30 30l13 17-7 3-5-5-10 1zM86 8l19 28-10-2-6 7-8-7-12 2zM148 34l15 13-8 1-6 6-12-6z"/><path fill="#dff3ff" d="M0 86c40-16 80-4 120-8s50-8 80 0v40H0z"/><path fill="#5fc4f0" d="M150 90c0-22 34-22 36 0z"/><path fill="#2f6fb8" d="M158 90c0-13 20-13 21 0z"/><path fill="#fff" d="M0 100c60-12 130-2 200-8v30H0z"/>${tree(20, 100, 1.5, '#3d7fb0')}${tree(44, 98, 1.1, '#5796c4')}${tree(128, 98, 1.2, '#3d7fb0')}<g fill="#fff"><circle cx="60" cy="18" r="2"/><circle cx="120" cy="20" r="1.600"/><circle cx="180" cy="22" r="2.200"/><circle cx="14" cy="14" r="1.700"/><circle cx="110" cy="50" r="1.700"/><circle cx="166" cy="50" r="1.500"/></g>`,
 };
 export const sceneSvg = id => `<svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${scenes[id] ?? ''}</svg>`;
+/** Belirtme eki: "Kızıl Kanyon'u bitirdim" */
+export const ACC = { col: "Kızıl Kanyon'u", dag: "Yeşil Geçit'i", neon: "Neon Liman'ı", kar: "Buzul Zirve'yi" };
 export const nextTrack = id => TRACK_IDS[(TRACK_IDS.indexOf(id) + 1) % TRACK_IDS.length];

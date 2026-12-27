@@ -3,16 +3,19 @@
 import { bus } from '../core/bus.js'; import { clamp, lerp, damp } from '../core/util.js'; import { TRACK_IDS } from '../core/config.js'; import { createBank, SR } from './bank.js';
 
 const UI = ['move', 'select', 'back', 'error', 'type'], LOOPS = ['wind', 'skid', 'toprak', 'kum', 'nitro', 'crowd'];
-const FX = ['count', 'go', 'boost', 'nitroOn', 'nitroOff', 'pop', 'drift1', 'drift2', 'drift3', 'jump', 'land', 'wall', 'bump', 'orb', 'capsule', 'tick', 'itemGet', 'turbo', 'fuze', 'patla', 'kalkan', 'blok', 'yag', 'kay', 'simsek', 'carp', 'miknatis', 'darbe', 'fisek', 'posup', 'posdown', 'lap', 'lastlap', 'fanfare', 'finish', 'cheer'];
-const ALIAS = { zafer: 'result', sonuc: 'result', results: 'result', win: 'result', main: 'menu', click: 'select', ok: 'select', hover: 'move', cancel: 'back', key: 'type' };
+const FX = ['count', 'go', 'boost', 'nitroOn', 'nitroOff', 'pop', 'drift1', 'drift2', 'drift3', 'jump', 'land', 'wall', 'bump', 'orb', 'capsule', 'tick', 'itemGet', 'turbo', 'fuze', 'patla', 'kalkan', 'blok', 'yag', 'kay', 'simsek', 'carp', 'miknatis', 'darbe', 'fisek', 'posup', 'posdown', 'lap', 'lastlap', 'fanfare', 'finish', 'cheer', 'wall2', 'wall3', 'bump2', 'bump3', 'takla', 'taklaIn', 'kalkis', 'bip', 'medal', 'record', 'podium'];
+const ALIAS = { fanfare: 'record', zafer: 'result', sonuc: 'result', results: 'result', win: 'result', main: 'menu', click: 'select', ok: 'select', hover: 'move', cancel: 'back', key: 'type' };
 const TOP = 33, MAXV = 18, now = () => ctx.currentTime;
-let ctx = null, bank = null, B = null, vol = { music: .8, sfx: .9 }, paused = false, game = null, race = null, music = null, want = null, resultTimer = 0, menuTimer = 0, failed = false;
+let ctx = null, bank = null, B = null, vol = { music: .8, sfx: .9 }, paused = false, game = null, race = null, music = null, want = null, resultTimer = 0, menuTimer = 0, fanfareEnd = 0, failed = false;
 const buffers = new Map(), live = new Set(), last = new Map(); // hazır tamponlar, çalan tek atımlar, ad -> son çalma zamanı
 
+const now0 = () => performance.now();
 const theBank = () => bank ??= createBank();
 /** Bankadan iste; hazır olunca tamponu sakla. */
-function need(key, kind, a, pri = 0) { const h = buffers.get(key); if (h) return h.p; const e = { raw: null, buf: null, p: null }; buffers.set(key, e); e.p = theBank().get(key, kind, a, pri).then(r => { if (r) { e.raw = r; if (ctx && buffers.get(key) === e) buffer(key); } else buffers.delete(key); return e; }); return e.p; }
+function need(key, kind, a, pri = 0) { const h = buffers.get(key); if (h) return h.p; const e = { raw: null, buf: null, p: null }; buffers.set(key, e); e.p = theBank().get(key, kind, a, pri).then(r => { if (r) { e.raw = r; if (ctx && buffers.get(key) === e) kind === 'song' ? prep(key) : buffer(key); } else buffers.delete(key); return e; }); return e.p; }
 function buffer(key) { const e = buffers.get(key); if (!e || !ctx) return null; if (!e.buf && e.raw) { const c = e.raw.ch; e.buf = ctx.createBuffer(c.length, c[0].length, SR); c.forEach((d, i) => e.buf.copyToChannel ? e.buf.copyToChannel(d, i) : e.buf.getChannelData(i).set(d)); e.f = e.raw.f; e.lo = e.raw.lo; e.hi = e.raw.hi; e.raw = null; bank.drop(key); } return e.buf; }
+/** Uzun müzik tamponu: ~8 sn'lik parçalar hâlinde, kareler arasında kopyalanır (takılma olmaz) */
+function prep(key) { const e = buffers.get(key); if (!e || e.buf || !e.raw || !ctx) return Promise.resolve(e); return e.fill ??= new Promise(res => { const c = e.raw.ch, n = c[0].length, b = ctx.createBuffer(c.length, n, SR), Q = 1 << 18; let k = 0, i = 0; if (!b.copyToChannel) { buffer(key); return res(e); } const step = () => { b.copyToChannel(c[k].subarray(i, i + Q), k, i); if ((i += Q) >= n) { i = 0; k++; } if (k < c.length) return setTimeout(step, 6); e.buf = b; e.raw = null; bank.drop(key); res(e); }; setTimeout(step, 0); }); }
 const forget = key => { buffers.delete(key); bank?.drop(key); };
 const songKey = (n, x) => 'song:' + n + (x ? '+' : '');
 const needSong = (n, pri = 5) => { if (TRACK_IDS.includes(n)) for (const o of TRACK_IDS) if (o !== n && music?.name !== o && game?.track.id !== o) { forget(songKey(o)); forget(songKey(o, 1)); } const p = need(songKey(n), 'song', { name: n }, pri); if (TRACK_IDS.includes(n)) need(songKey(n, 1), 'song', { name: n, extra: 1 }, pri - 1); return p; };
@@ -31,8 +34,9 @@ function build() {
     B.music = gain(0, B.master); B.lp = ctx.createBiquadFilter(); B.lp.type = 'lowpass'; B.lp.frequency.value = 15000; B.lp.connect(B.music); B.duck = gain(1, B.lp);
     B.sfxVol = gain(1, B.master); B.fx = gain(1, B.sfxVol); B.ui = gain(.8, B.sfxVol); B.drive = gain(0, B.sfxVol);
     // yankı: üretilmiş 1 sn'lik kısa kuyruk; yalnız reverb>0 pistlerde bağlanır
-    const n = Math.round(ctx.sampleRate * 1.05), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (Math.random() * 2 - 1 - l) * (.65 - .5 * t); d[i] = l * Math.exp(-6.2 * t) * (i < 200 ? i / 200 : 1); } }
-    B.conv = ctx.createConvolver(); B.conv.buffer = ir; B.wet = gain(0, B.master); B.conv.connect(B.wet); B.send = gain(1); B.fx.connect(B.send); const dr = gain(.5, B.send); B.drive.connect(dr); B.sendOn = false;
+    B.conv = ctx.createConvolver(); setTimeout(() => {
+      const n = Math.round(ctx.sampleRate * 1.05), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (Math.random() * 2 - 1 - l) * (.65 - .5 * t); d[i] = l * Math.exp(-6.2 * t) * (i < 200 ? i / 200 : 1); } } B.conv.buffer = ir;
+    }, 180); B.wet = gain(0, B.master); B.conv.connect(B.wet); B.send = gain(1); B.fx.connect(B.send); const dr = gain(.5, B.send); B.drive.connect(dr); B.sendOn = false;
   } catch (e) { console.warn('[ses]', e); failed = true; ctx = null; B = null; return false; }
   ctx.onstatechange = () => { if (ctx?.state === 'running') started(); }; applyVol(0); return true;
 }
@@ -41,7 +45,7 @@ const running = () => !!ctx && ctx.state === 'running';
 function started() { if (want) startMusic(want); if (race) race.start(); }
 
 // ---------------------------------------------------------------- tek atımlar
-const PRIO = { patla: 3, simsek: 3, darbe: 3, go: 3, count: 3, fanfare: 4, finish: 4, lastlap: 4, lap: 3, tick: 0, pop: 0, cheer: 2 };
+const PRIO = { patla: 3, simsek: 3, darbe: 3, go: 3, count: 3, fanfare: 4, medal: 4, record: 4, podium: 4, bip: 3, kalkis: 3, finish: 4, lastlap: 4, lap: 3, tick: 0, pop: 0, cheer: 2 };
 /** Efekt çal. g: seviye, rate: perde, pan: -1..1, gap: aynı ad için en kısa aralık */
 function play(name, { g = 1, rate = 1, pan = 0, when = 0, gap = .04, to = null, key = 'fx:' + name, pri = PRIO[name] ?? 1 } = {}) {
   if (!running() || g < .02) return null; const t = now(), l = last.get(name); if (l != null && t + when - l < gap) return null; const buf = buffer(key); if (!buf) return null;
@@ -52,13 +56,17 @@ function play(name, { g = 1, rate = 1, pan = 0, when = 0, gap = .04, to = null, 
 /** Kartın konumuna göre seviye/yön (dinleyici: oyuncu). Uzaksa 0. */
 const sp = { g: 1, pan: 0, d: 0 };
 function where(p, isMe = false, ref = 13) { if (isMe || !game?.player || !p) { sp.g = 1; sp.pan = 0; sp.d = 0; return sp; } const me = game.player, dx = p.x - me.pos.x, dz = p.z - me.pos.z, h = me.heading, d = Math.hypot(dx, dz); sp.d = d; sp.g = d > 95 ? 0 : 1 / (1 + (d / ref) ** 2); sp.pan = clamp((dx * -Math.cos(h) + dz * Math.sin(h)) / (d + 4), -1, 1) * .8; return sp; }
+/** Sık tekrarlanan sesler: üç çeşit arasında dolaşır, art arda geldikçe kısılır (en az %40) */
+const tire = new Map(); let vary = 0;
+const fatigue = (name, rec = 1.6, step = .82) => { const t = now(), f = tire.get(name) ?? { n: 0, t: -9 }; f.n = Math.max(0, f.n - (t - f.t) / rec * 2) + 1; f.t = t; tire.set(name, f); return Math.max(.4, Math.pow(step, f.n - 1)); };
+const variant = n => n + ['', 2, 3][vary = (vary + 1 + (Math.random() * 2 | 0)) % 3];
 const at = (kart, name, o = {}) => { const w = where(kart?.pos, kart?.isPlayer); return play(name, { gap: .06, ...o, g: (o.g ?? 1) * w.g * (kart?.isPlayer ? 1 : .8), pan: w.pan }); };
 function say(kart, kind, g = .5, gap = 1.1) { const id = kart?.character?.id; if (!id) return; const w = where(kart.pos, kart.isPlayer, 9); play('ses' + kart.id, { key: `voice:${id}:${kind}`, g: g * w.g, pan: w.pan, gap, rate: .97 + Math.random() * .07, pri: 2 }); }
 function duck(v = .5, hold = .35, back = .3) { if (!running()) return; const p = B.duck.gain, t = now(); p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .025); p.setTargetAtTime(1, t + hold, back); }
 
 // ---------------------------------------------------------------- müzik
 function startMusic(name) {
-  want = name; needSong(name); if (!running()) return; if (music?.name === name && !music.off) return; const buf = buffer(songKey(name)); if (!buf) { const e = buffers.get(songKey(name)); e?.p.then(() => { if (want === name && (e.raw || e.buf) && running()) startMusic(name); }); return; }
+  want = name; needSong(name); if (!running()) return; if (music?.name === name && !music.off) return; const e0 = buffers.get(songKey(name)), buf = e0?.buf; if (!buf) { e0?.p.then(() => prep(songKey(name))).then(() => { if (want === name && e0.buf && running()) startMusic(name); }); return; }
   endMusic(.35); const t = now() + .02, g = gain(name === 'menu' ? 0 : 1, B.duck), s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start(t); if (name === 'menu') g.gain.setTargetAtTime(1, t, .25); music = { name, g, s, x: null, xg: null, off: false }; extra(music, t);
 }
 /** Son tur katmanı: baştan eşzamanlı ama sessiz çalar, böylece vuruş hizası hep doğrudur */
@@ -80,7 +88,7 @@ function engine(st, k, dt, count) {
 function loopSrc(key, to, rate = 1) { const b = buffer(key); if (!b) return null; const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(now(), Math.random() * b.duration); return s; }
 let shaperCurve = null;
 function createRace(g) {
-  const ids = [...new Set(g.karts.map(k => k.character.id))], me = g.player, env = g.track.def?.env ?? {}, id = me.character.id, nodes = [], srcs = []; let on = false, dead = false, eng = null, amb = null, rivals = [], pick = 0, rollT = 0, wasOff = 0; const st = engState(), trim = { golyat: .72, nine: .78, zipir: .86, ferit: .84, marti: .92 }[id] ?? 1; st.rest = 0;
+  const ids = [...new Set(g.karts.map(k => k.character.id))], me = g.player, env = g.track.def?.env ?? {}, id = me.character.id, nodes = [], srcs = []; let on = false, dead = false, eng = null, amb = null, rivals = [], pick = 0, rollT = 0, warnT = 0; const st = engState(), trim = { golyat: .72, nine: .78, zipir: .86, ferit: .84, marti: .92 }[id] ?? 1; st.rest = 0;
   for (const L of [0, 1, 2]) need(`eng:${id}:${L}`, 'eng', { id, L }, 9); for (const s of ['joy', 'hurt', 'pass']) need(`voice:${id}:${s}`, 'voice', { id, say: s }, 7); for (const n of LOOPS) need('loop:' + n, 'loop', { name: n }, 7); FX.forEach(n => need('fx:' + n, 'fx', { name: n }, 8));
   for (const c of ids) if (c !== id) { need(`eng:${c}:1`, 'eng', { id: c, L: 1 }, 6); for (const s of ['hurt', 'joy']) need(`voice:${c}:${s}`, 'voice', { id: c, say: s }, 3); }
   const keep = n => { nodes.push(n); return n; };
@@ -113,6 +121,8 @@ function createRace(g) {
       // rakipler: en yakın 3, seçim 0,35 sn'de bir
       if ((pick -= dt) <= 0) { pick = .35; const near = g.karts.filter(k => k !== me).map(k => ({ k, d: where(k.pos).d - (rivals.some(x => x.k === k) ? 5 : 0) })).filter(x => x.d < 60).sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.k); rivals = rivals.filter(x => near.includes(x.k) || (x.free(), false)); for (const k of near) if (!rivals.some(x => x.k === k)) { const x = slot(k); if (x) { x.d = where(k.pos).d; rivals.push(x); } } }
       for (const x of rivals) { const k = x.k; engine(x.st, k, dt, count); const w = where(k.pos, false, 9), vr = clamp((w.d - x.d) / Math.max(dt, .008), -45, 45); x.vr = damp(x.vr ?? 0, vr, 8, dt); x.d = w.d; const dop = 1 / (1 + x.vr / 190), f = x.e.lo * Math.pow(x.e.hi / x.e.lo, x.st.rpm); glide(x.s.playbackRate, clamp(f / x.e.f * dop, .3, 3), .04); glide(x.a.gain, w.g * .13 * (count ? .5 : 1) * (.55 + .45 * x.st.load), .06); if (x.p.pan) glide(x.p.pan, w.pan, .06); }
+      // yaklaşan fişek uyarısı: yaklaştıkça sıklaşır ve incelir, geldiği yandan duyulur
+      const wn = fin ? 0 : me.warn ?? 0; if (wn > .05) { if ((warnT -= dt) <= 0) { warnT = lerp(.46, .1, wn); let x = 0; const rs = g.items?.rockets; if (rs) for (let i = 0; i < rs.length; i++) if (rs[i].live && rs[i].target === me) { x = rs[i].lat - me.loc.lat; break; } play('bip', { g: .4 + .35 * wn, rate: 1 + .3 * wn, pan: clamp(x / 4, -1, 1) * .8, gap: .05 }); } } else warnT = 0;
       // güç kurası tıkırtısı: sona doğru yavaşlar ve incelir
       if (me.itemRoll > 0) { if ((rollT -= dt) <= 0) { rollT = lerp(.17, .06, clamp(me.itemRoll / 1.1, 0, 1)); play('tick', { g: .55, rate: 1.35 - .4 * clamp(me.itemRoll / 1.5, 0, 1) + (Math.random() - .5) * .08, gap: .03 }); } } else rollT = 0;
     },
@@ -126,25 +136,29 @@ const E = {
   countdown({ n }) { if (n > 0) { play('count', { g: .6, gap: .3 }); if (race) race.st.blip = 1; } else { play('go', { g: .72, gap: .3 }); play('cheer', { g: .45, gap: 1 }); } },
   go() { if (game) { startMusic(game.track.id); if (race) race.st.blip = 0; } },
   lap({ kart, lap }) { if (!mine(kart)) return; if (lap >= (game?.laps ?? 3) - 1) { duck(.3, 1.2, .3); play('lastlap', { g: .9, gap: 1 }); finalLap(); } else { duck(.6, .5); play('lap', { g: .75, gap: 1 }); } },
-  finish({ kart, place }) { if (!mine(kart)) { at(kart, 'cheer', { g: .3, gap: 2 }); return; } want = null; endMusic(.5); const win = place <= 3 || game?.mode === 'time'; play(win ? 'fanfare' : 'finish', { g: .72, gap: 1 }); play('cheer', { g: win ? .8 : .4, when: .15, gap: 1 }); if (win) say(kart, 'joy', .75, 0); needSong('result', 9); clearTimeout(resultTimer); resultTimer = setTimeout(() => { if (game && !music) startMusic('result'); }, win ? 3300 : 2000); },
+  finish({ kart, place }) { if (!mine(kart)) { at(kart, 'cheer', { g: .3, gap: 2 }); return; } want = null; endMusic(.5); const win = place <= 3 || game?.mode === 'time'; play(win ? 'fanfare' : 'finish', { g: .72, gap: 1 }); play('cheer', { g: win ? .8 : .4, when: .15, gap: 1 }); if (win) say(kart, 'joy', .75, 0); needSong('result', 9); fanfareEnd = now0() + (win ? 3200 : 1900); clearTimeout(resultTimer); resultTimer = setTimeout(() => { if (game && !music) startMusic('result'); }, win ? 3300 : 2000); },
   position({ from, to }) { if (!running() || !game || game.time < 4) return; const t = now(); if (t - posT < .7) return; posT = t; if (to < from) { play('posup', { g: .5 }); if (t - cheerT > 5) { cheerT = t; say(game.player, to === 1 ? 'joy' : 'pass', .5); } } else play('posdown', { g: .4 }); },
   'drift:level'({ kart, level }) { if (mine(kart)) play('drift' + clamp(level, 1, 3), { g: .7 }); },
-  boost({ kart, source }) { if (source === 'item') return; at(kart, 'boost', { g: { pad: .62, drift: .6, slip: .5, land: .4 }[source] ?? .6, rate: { pad: 1, drift: 1.06, slip: 1.18, land: 1.3 }[source] ?? 1, gap: .15 }); },
+  boost({ kart, source }) { if (source === 'item' || source === 'start') return; at(kart, 'boost', { g: { pad: .62, drift: .6, slip: .5, land: .3, trick: .35 }[source] ?? .6, rate: { pad: 1, drift: 1.06, slip: 1.18, land: 1.3 }[source] ?? 1, gap: .15 }); },
   'nitro:start'({ kart }) { if (mine(kart)) { const t = running() ? now() : 0; if (t - nitroT > .4) duck(.7, .25, .25); nitroT = t; } at(kart, 'nitroOn', { g: mine(kart) ? .8 : .5, gap: .25 }); },
   'nitro:stop'({ kart }) { if (mine(kart)) play('nitroOff', { g: .5, gap: .2 }); },
-  wall({ kart, impact = 5 }) { const g = clamp(impact / 14, .25, 1); at(kart, 'wall', { g, rate: 1.15 - g * .25 + Math.random() * .08, gap: .12 }); if (mine(kart) && impact > 10) say(kart, 'hurt', .45, 2.5); },
-  bump({ kart, other, impact = 4 }) { const me = mine(kart) || mine(other); at(me ? game?.player : kart, 'bump', { g: clamp(impact / 10, .25, .9), rate: .92 + Math.random() * .2, gap: .1 }); if (me && impact > 5) say(mine(kart) ? other : kart, 'hurt', .35, 2.5); },
+  wall({ kart, impact = 5 }) { if (!running()) return; const me = mine(kart), g = clamp(impact / 15, .2, .85) * (me ? fatigue('wall') : .7); if (where(kart.pos, me).g < .1) return; at(kart, variant('wall'), { g, rate: 1.12 - g * .2 + Math.random() * .12, gap: .12 }); if (me && impact > 11) say(kart, 'hurt', .4, 4); },
+  bump({ kart, other, impact = 4 }) { if (!running()) return; const me = mine(kart) || mine(other); if (!me && where(kart.pos).g < .15) return; at(me ? game?.player : kart, variant('bump'), { g: clamp(impact / 11, .18, .75) * (me ? fatigue('bump') : .6), rate: .9 + Math.random() * .24, gap: .12 }); if (me && impact > 6) say(mine(kart) ? other : kart, 'hurt', .3, 4); },
   jump({ kart }) { at(kart, 'jump', { g: .6, gap: .3 }); if (mine(kart)) say(kart, 'joy', .4, 3); },
   land({ kart, impact = 5, air = 0 }) { if (air > .12) at(kart, 'land', { g: clamp(impact / 13, .2, .95), rate: .95 + Math.random() * .12, gap: .15 }); },
-  hit({ kart, kind }) { if (mine(kart)) duck(.4, .4, .3); at(kart, { yag: 'kay', simsek: 'carp' }[kind] ?? 'darbe', { g: .9, gap: .1 }); say(kart, 'hurt', mine(kart) ? .7 : .5, .6); },
+  hit({ kart, kind }) { if (mine(kart)) duck(.4, .4, .3); if (kind === 'yag') return say(kart, 'hurt', mine(kart) ? .6 : .4, .6); at(kart, { simsek: 'carp' }[kind] ?? 'darbe', { g: .9, gap: .1 }); say(kart, 'hurt', mine(kart) ? .7 : .5, .6); },
   'shield:block'({ kart }) { at(kart, 'blok', { g: .9 }); },
   'item:box'({ kart }) { at(kart, 'capsule', { g: mine(kart) ? .8 : .45 }); },
   'item:get'({ kart }) { if (mine(kart)) play('itemGet', { g: .75 }); },
   'item:use'({ kart, item }) { const n = { turbo: 'turbo', fuze: 'fuze', kalkan: 'kalkan', yag: 'yag', miknatis: 'miknatis', simsek: 'fisek' }[item]; if (n) at(kart, n, { g: mine(kart) ? .85 : .6 }); if (mine(kart) && item !== 'kalkan') say(kart, 'pass', .4, 1.5); },
-  orb({ kart }) { if (!mine(kart) || !running()) return; const t = now(); orbN = t - orbT < 1.1 ? Math.min(orbN + 1, 12) : 0; orbT = t; const S = [0, 2, 4, 7, 9], n = S[orbN % 5] + 12 * Math.floor(orbN / 5); play('orb', { g: .5, rate: Math.pow(2, (n - 5) / 12), gap: .025 }); },
+  orb({ kart }) { if (!mine(kart) || !running()) return; const t = now(); orbN = t - orbT < 1.1 ? orbN < 11 ? orbN + 1 : 10 : 0; orbT = t; const S = [0, 2, 4, 7, 9], k = orbN > 9 ? 9 - (orbN & 1) : orbN, n = S[k % 5] + 12 * Math.floor(k / 5); play('orb', { g: .42 * fatigue('orb', 2.2, .93), rate: Math.pow(2, (n - 5 + (Math.random() - .5) * .12) / 12), pan: (orbN & 1 ? .18 : -.18), gap: .035 }); },
   explode({ pos }) { const w = where(pos, false, 18); if (w.g > .3) duck(.45, .4, .3); play('patla', { g: Math.min(1, w.g * 1.2), pan: w.pan, gap: .08 }); },
   'oil:place'({ pos }) { const w = where(pos); play('yag', { g: .3 * w.g, pan: w.pan, gap: .3 }); },
-  lightning() { duck(.35, .7, .35); play('simsek', { g: .9, gap: .3 }); },
+  lightning() { duck(.3, 1, .45); play('simsek', { g: 1, gap: .3 }); },
+  'oil:hit'({ kart }) { at(kart, 'kay', { g: .85, rate: .96 + Math.random() * .08, gap: .15 }); },
+  trick({ kart }) { at(kart, 'takla', { g: mine(kart) ? .8 : .35, rate: .95 + Math.random() * .1, gap: .2 }); },
+  'trick:land'({ kart }) { at(kart, 'taklaIn', { g: mine(kart) ? .8 : .35, gap: .2 }); if (mine(kart)) say(kart, 'joy', .45, 5); },
+  'start:boost'({ kart }) { at(kart, 'kalkis', { g: mine(kart) ? .65 : .35, gap: .2 }); if (mine(kart)) say(kart, 'joy', .5, 2); },
 };
 for (const k in E) bus.on(k, d => { if (game && ctx && B) E[k](d); });
 
@@ -154,15 +168,15 @@ export const audio = {
   unlock() { try { if (!ctx) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* eski Safari */ } if (!build()) return; const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); } if (ctx.state !== 'running' && !document.hidden) ctx.resume?.()?.catch?.(() => {}); else started(); } catch (e) { console.warn('[ses]', e); } },
   setVolumes({ music: m, sfx: s } = {}) { if (m != null) vol.music = +m; if (s != null) vol.sfx = +s; applyVol(); },
   /** 'menu' | pist kimliği | 'result'. Kilit açılmadıysa istek saklanır. */
-  playMusic(name) { name = ALIAS[name] ?? name; if (name !== 'menu' && name !== 'result' && !TRACK_IDS.includes(name)) return; clearTimeout(menuTimer); if (TRACK_IDS.includes(name) && (!game || game.phase === 'countdown')) { needSong(name); if (!game) startMusic(name); return; } clearTimeout(resultTimer); startMusic(name); },
+  playMusic(name) { name = ALIAS[name] ?? name; if (name !== 'menu' && name !== 'result' && !TRACK_IDS.includes(name)) return; clearTimeout(menuTimer); if (TRACK_IDS.includes(name) && (!game || game.phase === 'countdown')) { needSong(name); if (!game) startMusic(name); return; } if (name === 'result' && now0() < fanfareEnd) return; clearTimeout(resultTimer); startMusic(name); }, // bitiş fanfarı sürerken sonuç müziği üstüne binmez, zamanlayıcı başlatır
   stopMusic() { want = null; clearTimeout(resultTimer); if (ctx) endMusic(.4); },
   /** move | select | back | error | type (ya da bankadaki herhangi bir efekt adı) */
-  ui(name) { name = ALIAS[name] ?? name; if (!UI.includes(name) && !FX.includes(name)) return; need('fx:' + name, 'fx', { name }, 10); if (B) play(name, { to: B.ui, gap: name === 'type' ? .025 : .05, rate: name === 'type' ? .94 + Math.random() * .12 : 1, pri: 3 }); },
+  ui(name) { name = ALIAS[name] ?? name; if (!UI.includes(name) && !FX.includes(name)) return; const big = { medal: 1, record: 1.9, podium: 3 }[name], wait = fanfareEnd - now0(); if (big && wait > 0) { setTimeout(() => audio.ui(name), wait + 60); return; } const t = performance.now(), go = () => { if (!B || !running() || performance.now() - t > (big ? 1500 : 250)) return; if (big) duck(.35, big, .5); play(name, { to: B.ui, g: big ? .9 : 1, gap: name === 'type' ? .025 : .05, rate: name === 'type' ? .94 + Math.random() * .12 : 1, pri: 3 }); if (name === 'podium' || name === 'record') play('cheer', { to: B.ui, g: .45, when: .3, gap: 1 }); }; const p = need('fx:' + name, 'fx', { name }, 10); if (buffers.get('fx:' + name)?.buf) go(); else p.then(go); },
   /** İsteğe bağlı: pist seçilince çağrılırsa müzik geri sayım bitmeden kesin hazır olur */
   preload(trackId) { if (TRACK_IDS.includes(trackId)) needSong(trackId, 6); },
   raceStart(g) { if (race) this.raceStop(); forget(songKey('result')); clearTimeout(menuTimer); clearTimeout(resultTimer); game = g; paused = false; want = null; orbT = posT = cheerT = nitroT = -9; if (ctx) { endMusic(.5); glide(B.fx.gain, 1, .03); glide(B.lp.frequency, 15000, .05); applyVol(); } race = createRace(g); needSong(g.track.id, 8); need('fx:count', 'fx', { name: 'count' }, 10); need('fx:go', 'fx', { name: 'go' }, 10); if (ctx) race.start(); },
   update(dt, g) { if (!ctx || !race || g !== game) return; if (dt > .1) dt = .1; race.update(dt); },
-  raceStop() { if (!race) return; race.stop(); race = null; game = null; clearTimeout(resultTimer); want = null; paused = false; if (ctx) { endMusic(.4); for (const v of [...live]) v.kill(); applyVol(); glide(B.fx.gain, 1, .05); glide(B.lp.frequency, 15000, .05); } for (const k of [...buffers.keys()]) if (/^(eng|voice):/.test(k)) forget(k); clearTimeout(menuTimer); menuTimer = setTimeout(() => { if (!game && !want) { startMusic('menu'); } }, 350); },
+  raceStop() { if (!race) return; race.stop(); fanfareEnd = 0; race = null; game = null; clearTimeout(resultTimer); want = null; paused = false; if (ctx) { endMusic(.4); for (const v of [...live]) v.kill(); applyVol(); glide(B.fx.gain, 1, .05); glide(B.lp.frequency, 15000, .05); } for (const k of [...buffers.keys()]) if (/^(eng|voice):/.test(k)) forget(k); clearTimeout(menuTimer); menuTimer = setTimeout(() => { if (!game && !want) { startMusic('menu'); } }, 350); },
   setPaused(p) { p = !!p; if (paused === p) return; paused = p; if (!ctx) return; applyVol(.08); glide(B.lp.frequency, p ? 650 : 15000, .07); if (race) { glide(B.drive.gain, p ? 0 : 1, .05); glide(B.fx.gain, p ? 0 : 1, .03); } else glide(B.fx.gain, 1, .03); },
   /** Tanı: test ve hata ayıklama için */
   debug() { return { state: ctx?.state ?? 'yok', rate: ctx?.sampleRate, music: music?.name ?? null, want, live: live.size, buffers: buffers.size, bank: bank?.stats, gain: B && { music: B.music.gain.value, drive: B.drive.gain.value }, reduction: B?.glue.reduction, node: B?.out, ctx, race }; },

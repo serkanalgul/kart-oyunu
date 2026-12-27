@@ -1,13 +1,14 @@
 // Kayıtlar: önce telefonda (localStorage), ayarlıysa ortak tabloda (Supabase RPC, düz fetch). Bağlantı yoksa koşular kuyrukta bekler.
 import { config } from './config.js';
-const K = { players: 'nt.players', me: 'nt.me', settings: 'nt.settings', runs: 'nt.runs', ghosts: 'nt.ghosts.', queue: 'nt.queue', board: 'nt.board' }, TIMEOUT = 4000, GHOST_MAX = 61440;
+const K = { players: 'nt.players', me: 'nt.me', settings: 'nt.settings', runs: 'nt.runs', ghosts: 'nt.ghosts.', queue: 'nt.queue', board: 'nt.board', cup: 'nt.cup' }, TIMEOUT = 4000, GHOST_MAX = 61440;
 const mem = new Map(); // gizli sekmede localStorage yazılamazsa oturum boyunca bellekte
 function read(k, d) { try { const s = mem.has(k) ? mem.get(k) : localStorage.getItem(k); return s == null ? d : JSON.parse(s) ?? d; } catch { return d; } }
 function write(k, v) { const s = JSON.stringify(v); try { localStorage.setItem(k, s); mem.delete(k); return true; } catch { mem.set(k, s); return false; } }
 function drop(k) { mem.delete(k); try { localStorage.removeItem(k); } catch {} }
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 export const cleanName = n => String(n ?? '').trim().replace(/\s+/g, ' ');
-export const validName = n => n.length >= 2 && n.length <= 14 && /^[A-Za-z0-9ÇĞİÖŞÜçğıöşü ._-]+$/.test(n);
+export const reserved = n => normName(n) === 'usta'; // hazır hayaletin adı
+export const validName = n => !reserved(n) && n.length >= 2 && n.length <= 14 && /^[A-Za-z0-9ÇĞİÖŞÜçğıöşü ._-]+$/.test(n);
 /** Aynı kural docs/supabase.sql içinde: İ/I/ı ve büyük harf farkı yok sayılır */
 export const normName = n => cleanName(n).replace(/[A-ZÇĞİÖŞÜı]/g, c => c === 'İ' || c === 'I' || c === 'ı' ? 'i' : c.toLowerCase());
 const validGhost = s => { if (typeof s !== 'string' || !s || s.length > GHOST_MAX) return null; try { const n = atob(s).length; return n >= 100 && n % 10 === 0 ? s : null; } catch { return null; } };
@@ -33,7 +34,7 @@ export const store = {
 
   /** {ok, name, new} | {ok:false, error:'name'|'pin_format'|'pin'|'locked'|'busy'}; bağlantı yoksa telefonda kaydeder (offline:true) */
   async login(name, pin) {
-    name = cleanName(name); pin = String(pin ?? ''); if (!validName(name)) return { ok: false, error: 'name' }; if (!/^\d{4}$/.test(pin)) return { ok: false, error: 'pin_format' };
+    name = cleanName(name); pin = String(pin ?? ''); if (!validName(name)) return { ok: false, error: reserved(name) ? 'reserved' : 'name' }; if (!/^\d{4}$/.test(pin)) return { ok: false, error: 'pin_format' };
     const norm = normName(name), all = obj(read(K.players, {})), old = all[norm]; let r = null;
     if (this.configured) { try { r = await rpc('login_or_register', { p_name: name, p_pin: pin }); } catch { r = null; } if (r && !r.ok) return { ok: false, error: r.error ?? 'busy' }; }
     if (!r && old && old.pin !== pin) return { ok: false, error: 'pin' };
@@ -42,6 +43,11 @@ export const store = {
     if (r?.bests) { const runs = kosular(); for (const b of r.bests) { const k = runKey(norm, b.track, b.mode); if (!(runs[k]?.time <= b.time)) runs[k] = { time: b.time, laps: b.laps, characterId: b.character }; } write(K.runs, runs); this.requeue(norm, r.bests); this.flush(); }
     return { ok: true, name, new: r ? !!r.new : !old, offline: !r };
   },
+  /** Sunucu kayıtlı PIN'i reddetti: yeniden girilene dek süreler gönderilmez */
+  get needsLogin() { return this.configured && !!this.player && !!obj(read(K.players, {}))[normName(this.player.name)]?.pinHatali; },
+  /** Kupa: 4 pistin toplam süresi ve puanı (yalnız telefonda). → {improved, prev} */
+  cup() { return this.player ? obj(read(K.cup, {}))[normName(this.player.name)] ?? null : null; },
+  saveCup(time, pts, place) { const old = this.cup(), improved = !(old?.time <= time); if (this.player) { const all = obj(read(K.cup, {})); all[normName(this.player.name)] = { time: improved ? time : old.time, pts: Math.max(pts, old?.pts ?? 0), place: Math.min(place, old?.place ?? 9) }; write(K.cup, all); } return { improved, prev: old?.time ?? null }; },
   logout() { this.player = null; drop(K.me); },
   /** Çevrimdışı yapılmış ya da ortak tablo sonradan açılmışsa eksik rekorları kuyruğa koyar */
   requeue(norm, bests) { const runs = kosular(), q = obj(read(K.queue, {})); for (const k in runs) { const [n, track, mode] = k.split('|'); if (n !== norm) continue; const s = bests.find(b => b.track === track && b.mode === mode); if (!s || runs[k].time < s.time) q[k] = 1; } write(K.queue, q); },
@@ -115,6 +121,8 @@ export const store = {
     if (this.configured) try { return this.toGhost(await rpc('get_ghost', { p_track: trackId, p_mode: mode, p_name: this.player.name })); } catch {}
     return null;
   },
+  /** Hazır "Usta" hayaleti; dosya yoksa null */
+  async usta(trackId) { try { const r = await fetch(`data/usta-${trackId}.json`); if (!r.ok) return null; const g = await r.json(), data = validGhost(g?.data); return data ? { name: 'Usta', characterId: g.characterId, time: g.time, laps: g.laps, data } : null; } catch { return null; } },
   toGhost(j) { const data = validGhost(j?.ghost); return data ? { name: String(j.name), characterId: j.character, time: j.time, laps: j.laps, data } : null; },
 };
 { const n = read(K.me, null), p = obj(read(K.players, {}))[n]; if (p?.name) store.player = { name: p.name, pin: p.pin }; }

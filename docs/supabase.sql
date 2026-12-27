@@ -79,6 +79,7 @@ create or replace function public.login_or_register(p_name text, p_pin text) ret
 declare v_name text := regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'); v kart.players; v_new boolean := false; e text;
 begin
   if char_length(v_name) not between 2 and 14 or v_name !~ '^[A-Za-z0-9ÇĞİÖŞÜçğıöşü ._-]+$' then return jsonb_build_object('ok', false, 'error', 'name'); end if;
+  if kart.norm_name(v_name) = 'usta' then return jsonb_build_object('ok', false, 'error', 'reserved'); end if;  -- hazır hayaletin adı
   if coalesce(p_pin, '') !~ '^[0-9]{4}$' then return jsonb_build_object('ok', false, 'error', 'pin_format'); end if;
   select * into v from kart.players where norm = kart.norm_name(v_name);
   if not found then

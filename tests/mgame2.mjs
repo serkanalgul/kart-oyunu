@@ -1,0 +1,9 @@
+import { open } from './shot.mjs'; import fs from 'node:fs';
+const o = await open('track=dag&auto=1&seed=7&char=mirnav&manual=1', { w: 1100, h: 508 }), p = o.p; const R = await p.evaluate(async () => { const g = () => __app.game, out = [], pr = __app.renderer.info; __adv(.5); const p0 = pr.programs.length; let mx = 0, mt = 0, tricks = 0, jump = 0, prev = null, minFade = 1, url = [];
+  for (let i = 0; i < 120; i++) { const r = __adv(.5); mx = Math.max(mx, r.calls); mt = Math.max(mt, r.tris); for (const k of g().karts) if (!k.isPlayer) minFade = Math.min(minFade, k.model.fade); if (i === 20) out.push('program 10sn ' + pr.programs.length); }
+  out.push(`program ilk ${p0} son ${pr.programs.length} çağrı ${mx} üçgen ${mt} enaz görünürlük ${minFade.toFixed(2)}`);
+  const G = g(), me = G.player, riv = G.karts.filter(k => !k.isPlayer); const snap = () => { G.render(); url.push(document.getElementById('c').toDataURL('image/jpeg', .85)); }; // rakibi kamera dibine koy + gölge mesafesi
+  const cam = G.camera, put = (k, d, side) => { const f = new cam.position.constructor(); cam.getWorldDirection(f); k.camDist = d; k.model.root.position.copy(me.view.pos).addScaledVector(f.setY(0).normalize(), d - cam.position.distanceTo(me.view.pos)); k.model.root.position.x += side * f.z; k.model.root.position.z -= side * f.x; k.model.root.quaternion.copy(me.model.root.quaternion); };
+  for (const d of [[3.4, 13], [4.3, 16]]) { riv.forEach((k, i) => { if (i < 2) { put(k, d[i], i ? 2 : -1.2); for (let j = 0; j < 8; j++) k.model.update(1 / 60, k); } }); me.input.brake = d[0] > 4 ? 1 : 0; for (let j = 0; j < 12; j++) me.model.update(1 / 60, me); snap(); }
+  return { out, url }; });
+R.url.forEach((u, i) => fs.writeFileSync(`shots/mg2-${i}.jpg`, Buffer.from(u.split(',')[1], 'base64'))); console.log(R.out.join('\n'), [...new Set(o.errors)].slice(0, 5).join('\n')); await o.close();

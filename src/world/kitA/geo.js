@@ -72,11 +72,11 @@ export class Batch {
   /** Tam matrisle yerleştir */
   addM(t, m, at) { const T = new Tpl().put(t, m); this.add(T, 0, 0, 0, 0, 1, { at: at ?? [m.elements[12], m.elements[14]] }); }
   /** Izgara yama: P(i,j)->[x,y,z], C(i,j,x,y,z,nx,ny,nz)->[r,g,b,a]; U(i,j)->[u,v]; sıra boyunca chunk parçalara bölünür. flip: yüz yönü */
-  grid(ni, nj, P, C, { flip = false, chunk = 14, U, N: NF } = {}) {
+  grid(ni, nj, P, C, { flip = false, chunk = 14, U, N: NF, at: AT } = {}) {
     const W = nj + 1, pos = new Float32Array((ni + 1) * W * 3); for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) { const q = P(i, j), a = (i * W + j) * 3; pos[a] = q[0]; pos[a + 1] = q[1]; pos[a + 2] = q[2]; }
     const nor = new Float32Array(pos.length), sg = flip ? -1 : 1; const at = (i, j) => (i * W + j) * 3;
     for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) { const a = at(Math.max(0, i - 1), j), b = at(Math.min(ni, i + 1), j), c = at(i, Math.max(0, j - 1)), d = at(i, Math.min(nj, j + 1)); const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[d] - pos[c], vy = pos[d + 1] - pos[c + 1], vz = pos[d + 2] - pos[c + 2]; let x = (vy * uz - vz * uy) * sg, y = (vz * ux - vx * uz) * sg, z = (vx * uy - vy * ux) * sg; const e = at(i, j), o = NF?.(i, j); if (o) { [x, y, z] = o; } const l = Math.hypot(x, y, z) || 1; nor[e] = x / l; nor[e + 1] = y / l; nor[e + 2] = z / l; }
-    for (let s = 0; s < ni; s += chunk) { const e = Math.min(ni, s + chunk), m = at(Math.floor((s + e) / 2), nj >> 1), c = this.cell(pos[m], pos[m + 2]), nv = (e - s + 1) * W; c.need(nv, (e - s) * nj * 6); const b = c.v;
+    for (let s = 0; s < ni; s += chunk) { const e = Math.min(ni, s + chunk), m = at(Math.floor((s + e) / 2), nj >> 1), q0 = AT?.(s), c = this.cell(q0 ? q0[0] : pos[m], q0 ? q0[1] : pos[m + 2]), nv = (e - s + 1) * W; c.need(nv, (e - s) * nj * 6); const b = c.v;
       for (let i = s; i <= e; i++) for (let j = 0; j <= nj; j++) { const q = at(i, j), a = c.v++; c.p[a * 3] = pos[q]; c.p[a * 3 + 1] = pos[q + 1]; c.p[a * 3 + 2] = pos[q + 2]; for (let k = 0; k < 3; k++) c.n[a * 4 + k] = nor[q + k] * 127; const l = C(i, j, pos[q], pos[q + 1], pos[q + 2], nor[q], nor[q + 1], nor[q + 2]); for (let k = 0; k < 4; k++) c.c[a * 4 + k] = cl(l[k] ?? 0) * 255; const uv = U ? U(i, j) : WHITE; c.u[a * 2] = uv[0] * 65535; c.u[a * 2 + 1] = uv[1] * 65535; }
       let k = c.ni; const I = c.idx; for (let i = 0; i < e - s; i++) for (let j = 0; j < nj; j++) { const q = b + i * W + j; if (flip) { I[k++] = q; I[k++] = q + W; I[k++] = q + 1; I[k++] = q + 1; I[k++] = q + W; I[k++] = q + W + 1; } else { I[k++] = q; I[k++] = q + 1; I[k++] = q + W; I[k++] = q + 1; I[k++] = q + W + 1; I[k++] = q + W; } } c.ni = k; }
   }
