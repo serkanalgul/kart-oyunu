@@ -1,3 +1,9 @@
+# Son tur (9e5dddd üzeri)
+Yeni kod gözden geçirildi. **Düzeltildi:** (1) `world/tracks/kar.js`: col/dag'dan sonra Buzul Zirve zamana karşı açılınca önceki pistin atlası GPU'da kalıyordu, artık pistin kendi gölge malzemesi var (12 yarışta doku 9 yerine sabit); (2) `net/store.js` cup(): bozuk kupa kaydı eleniyor; (3) `audio/audio.js` ui(): rekor/madalya sesi, yarıştan çıkılınca menüde geç çalmıyor.
+**Testler:** `hata-fuzz` kupa (4 yarış → podyum, puan toplamı 39×yarış) ve paylaşma (başarı/vazgeçme/izin yok/hiç yok) içeriyor; `hata-safari` WebKit'te menü → kupa → 4 yarış → podyum → menü.
+**Kalan:** kötü ağda ortak tablo en geç 8 sn'de gelir (yerel tablo hemen görünür). Gerçek iPhone denenmedi.
+Aşağısı ilk turun kaydıdır; 1-11 işlendi.
+
 # HATALAR: hata avı ve iPhone başarımı
 
 **Nasıl bakıldı:** kaynak ve `node build.mjs` çıktısı (depodaki dist/ ellenmedi, /tmp'de derlendi), masaüstü Chrome + yazılım çizici. **Gerçek iPhone'da ve Safari'de hiçbir şey denenmedi**; iOS'a özgü maddeler ayrı işaretli. Kod değiştirilmedi.

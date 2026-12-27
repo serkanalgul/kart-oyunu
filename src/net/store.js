@@ -46,7 +46,7 @@ export const store = {
   /** Sunucu kayıtlı PIN'i reddetti: yeniden girilene dek süreler gönderilmez */
   get needsLogin() { return this.configured && !!this.player && !!obj(read(K.players, {}))[normName(this.player.name)]?.pinHatali; },
   /** Kupa: 4 pistin toplam süresi ve puanı (yalnız telefonda). → {improved, prev} */
-  cup() { return this.player ? obj(read(K.cup, {}))[normName(this.player.name)] ?? null : null; },
+  cup() { const c = this.player && obj(read(K.cup, {}))[normName(this.player.name)]; return c && Number.isFinite(c.time) && c.time > 0 ? c : null; },
   saveCup(time, pts, place) { const old = this.cup(), improved = !(old?.time <= time); if (this.player) { const all = obj(read(K.cup, {})); all[normName(this.player.name)] = { time: improved ? time : old.time, pts: Math.max(pts, old?.pts ?? 0), place: Math.min(place, old?.place ?? 9) }; write(K.cup, all); } return { improved, prev: old?.time ?? null }; },
   logout() { this.player = null; drop(K.me); },
   /** Çevrimdışı yapılmış ya da ortak tablo sonradan açılmışsa eksik rekorları kuyruğa koyar */
