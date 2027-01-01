@@ -1,4 +1,4 @@
-// Köşeyi Dön · oyun verisi. Tutarlar başlangıç fiyatıyladır, enflasyon endeksi (eko.P) ile çarpılır.
+// Köşeyi Dön · oyun verisi. Maaş, kira ve taksit günlüktür (1 gerçek gün = 30 oyun adımı). Tutarlar başlangıç fiyatıyladır, enflasyon endeksi (eko.P) ile çarpılır.
 export const GUN_MS = 48 * 60000, AY = 30;          // 1 oyun günü = 48 dk, 1 oyun ayı = 1 gerçek gün (sabah 06:00'da başlar)
 // x, y: Beşiktaş'a göre kabaca km, yaka 1 Anadolu. Yalnızca bu dokuz semt var.
 export const SEMT = [
@@ -12,32 +12,48 @@ export const SEMT = [
   { ad: 'Beykoz', talep: .85, kira: 1, x: 6, y: 8, yaka: 1, ne: "Acarkent'in villaları burada" },
   { ad: 'Zekeriyaköy', talep: .8, kira: 1.15, x: 1, y: 18, yaka: 0, ne: 'Ormanın içinde lüks yaşam' },
 ];
-// 10 ev çeşidi: f satış fiyatı, kira aylık (oyunda 1 ay = gerçekte 1 gün), en: oturana enerji, it: oturana itibar
+// 10 kiralık ev: kira günlük, en: oturana enerji, it: oturana itibar
 export const EV = [
-  { ad: 'Giriş kat stüdyo', e: '🚪', m2: 38, f: 10000000, kira: 20000, en: 0, it: 0, semt: [0, 2] },
-  { ad: '1+1 daire', e: '🏠', m2: 55, f: 11500000, kira: 26000, en: 1, it: 0, semt: [2, 0] },
-  { ad: '2+1 daire', e: '🏢', m2: 85, f: 13500000, kira: 33000, en: 1, it: 1, semt: [3, 0] },
-  { ad: 'Balkonlu 2+1', e: '🪴', m2: 95, f: 15500000, kira: 41000, en: 2, it: 2, semt: [4, 2] },
-  { ad: '3+1 site dairesi', e: '🏬', m2: 130, f: 18000000, kira: 50000, en: 2, it: 3, semt: [1, 3] },
-  { ad: 'Bahçeli ev', e: '🏡', m2: 150, f: 20500000, kira: 70000, en: 3, it: 5, semt: [6, 7] },
-  { ad: 'Dubleks', e: '🏘️', m2: 190, f: 24000000, kira: 100000, en: 3, it: 8, semt: [8, 6] },
-  { ad: 'Tasarım loft', e: '🏙️', m2: 170, f: 28000000, kira: 150000, en: 4, it: 12, semt: [1, 3, 5] },
-  { ad: 'Havuzlu villa', e: '🏰', m2: 380, f: 34000000, kira: 240000, en: 5, it: 18, semt: [7, 8] },
-  { ad: 'Deniz manzaralı penthouse', e: '🌅', m2: 320, f: 40000000, kira: 400000, en: 6, it: 28, semt: [5, 1, 2] },
+  { ad: 'Giriş kat stüdyo', e: '🚪', m2: 38, kira: 20000, en: 0, it: 0, semt: [0, 2] },
+  { ad: '1+1 daire', e: '🏠', m2: 55, kira: 26000, en: 1, it: 0, semt: [2, 0] },
+  { ad: '2+1 daire', e: '🏢', m2: 85, kira: 33000, en: 1, it: 1, semt: [3, 0] },
+  { ad: 'Balkonlu 2+1', e: '🪴', m2: 95, kira: 41000, en: 2, it: 2, semt: [4, 2] },
+  { ad: '3+1 site dairesi', e: '🏬', m2: 130, kira: 50000, en: 2, it: 3, semt: [1, 3] },
+  { ad: 'Bahçeli ev', e: '🏡', m2: 150, kira: 70000, en: 3, it: 5, semt: [6, 7] },
+  { ad: 'Dubleks', e: '🏘️', m2: 190, kira: 100000, en: 3, it: 8, semt: [8, 6] },
+  { ad: 'Tasarım loft', e: '🏙️', m2: 170, kira: 150000, en: 4, it: 12, semt: [1, 3, 5] },
+  { ad: 'Havuzlu villa', e: '🏰', m2: 380, kira: 240000, en: 5, it: 18, semt: [7, 8] },
+  { ad: 'Deniz manzaralı penthouse', e: '🌅', m2: 320, kira: 400000, en: 6, it: 28, semt: [5, 1, 2] },
 ];
 export const YET = { pazarlik: 'Pazarlık', finans: 'Finans', yonetim: 'Yönetim', teknik: 'Teknik', sosyal: 'Çevre' };
-// sure: oyun günü. 30 gün = 1 gerçek gün
+// Aynı anda bir eğitim alınır, en çok 5 gerçek saat. maas: masabaşı günlük maaşa eklenen, dal+gel: o işin kazancına yüzde katkı, dal tek başına: işi açar
 export const EGITIM = {
-  bilgisayar: { ad: 'Bilgisayar kursu', f: 15000, sure: 4, xp: { teknik: 40 }, ne: 'Masabaşı işin ilk adımı' },
-  ehliyet: { ad: 'Ticari ehliyet ve SRC', f: 28000, sure: 5, xp: { teknik: 20 }, ne: 'Taksi, minibüs ve otobüs için şart' },
-  perde: { ad: 'Perde ustalığı', f: 32000, sure: 7, xp: { teknik: 60 }, ne: 'Plise perdeci için şart' },
-  muhasebe: { ad: 'Muhasebe sertifikası', f: 40000, sure: 10, on: ['bilgisayar'], xp: { finans: 80 }, ne: 'Muhasebe işi ve daha az vergi' },
-  ingilizce: { ad: 'İngilizce', f: 55000, sure: 14, xp: { sosyal: 80 }, ne: 'Plaza işleri için' },
-  emlak: { ad: 'Emlak danışmanlığı', f: 45000, sure: 8, xp: { pazarlik: 90 }, ne: 'Tapu masrafın yarıya iner' },
-  yazilim: { ad: 'Yazılım kampı', f: 110000, sure: 24, on: ['bilgisayar'], xp: { teknik: 180 }, ne: 'Yazılımcı ol ya da şirket kur' },
-  universite: { ad: 'Açıköğretim: İşletme', f: 140000, sure: 60, on: ['bilgisayar'], xp: { finans: 150, yonetim: 100 }, ne: 'Uzman ve müdür kadroları' },
-  mba: { ad: 'Yönetim yüksek lisansı', f: 450000, sure: 75, on: ['universite', 'ingilizce'], xp: { yonetim: 300, finans: 200 }, ne: 'Genel müdürlüğün kapısı' },
+  bilgisayar: { ad: 'Ofis programları', f: 15000, saat: 1, maas: 20000, xp: { teknik: 40 } },
+  sunum: { ad: 'İletişim ve sunum', f: 30000, saat: 1, maas: 20000, xp: { sosyal: 60, pazarlik: 40 } },
+  muhasebe: { ad: 'Muhasebe', f: 45000, saat: 2, maas: 20000, on: ['bilgisayar'], xp: { finans: 80 }, ne: 'İşletme vergini de üçte bir azaltır' },
+  ingilizce: { ad: 'İngilizce', f: 70000, saat: 3, maas: 25000, xp: { sosyal: 80 } },
+  isletme: { ad: 'İşletme diploması', f: 180000, saat: 5, maas: 45000, on: ['muhasebe'], xp: { finans: 120, yonetim: 100 } },
+  proje: { ad: 'Proje yönetimi', f: 260000, saat: 4, maas: 50000, on: ['isletme'], xp: { yonetim: 150 } },
+  mba: { ad: 'Yönetim yüksek lisansı', f: 600000, saat: 5, maas: 85000, on: ['proje', 'ingilizce'], xp: { yonetim: 250, finans: 150 } },
+  eticaret1: { ad: 'E-ticarete giriş', f: 30000, saat: 1, dal: 'eticaret', xp: { teknik: 30 } },
+  eticaret2: { ad: 'Reklam ve ürün seçimi', f: 120000, saat: 3, dal: 'eticaret', gel: 20, on: ['eticaret1'], xp: { finans: 40 } },
+  eticaret3: { ad: 'Depo ve kargo yönetimi', f: 400000, saat: 4, dal: 'eticaret', gel: 25, on: ['eticaret2'], xp: { yonetim: 80 } },
+  kafe1: { ad: 'Kafe işletmeciliği', f: 25000, saat: 1, dal: 'kafe', xp: { sosyal: 30 } },
+  kafe2: { ad: 'Usta barista', f: 150000, saat: 3, dal: 'kafe', gel: 20, on: ['kafe1'], xp: { teknik: 50 } },
+  sandvic1: { ad: 'Gıda ve hijyen belgesi', f: 30000, saat: 1, dal: 'sandvic', xp: { teknik: 30 } },
+  sandvic2: { ad: 'Menü ve şube yönetimi', f: 180000, saat: 3, dal: 'sandvic', gel: 20, on: ['sandvic1'], xp: { yonetim: 60 } },
+  perde1: { ad: 'Plise perde ustalığı', f: 60000, saat: 2, dal: 'perde', xp: { teknik: 60 } },
+  perde2: { ad: 'Ölçü ve kusursuz montaj', f: 200000, saat: 3, dal: 'perde', gel: 15, on: ['perde1'], xp: { teknik: 90 } },
+  perde3: { ad: 'Toplu proje satışı', f: 600000, saat: 4, dal: 'perde', gel: 25, on: ['perde2'], xp: { pazarlik: 120 } },
+  otobus1: { ad: 'Halk otobüsü işletme belgesi', f: 150000, saat: 3, dal: 'otobus', xp: { teknik: 40, yonetim: 40 } },
+  otobus2: { ad: 'Filo ve hat planlama', f: 500000, saat: 4, dal: 'otobus', gel: 20, on: ['otobus1'], xp: { yonetim: 120 } },
+  otel1: { ad: 'Turizm ve otelcilik', f: 800000, saat: 5, dal: 'otel', on: ['ingilizce'], xp: { sosyal: 120, yonetim: 80 } },
+  otel2: { ad: 'Otel genel müdürlüğü', f: 2000000, saat: 5, dal: 'otel', gel: 25, on: ['otel1'], xp: { yonetim: 200 } },
+  ekip: { ad: 'Ekip yönetimi', f: 80000, saat: 2, xp: { yonetim: 110 }, ne: 'Daha çok iş yeri açabilirsin' },
+  borsa: { ad: 'Borsa ve yatırım', f: 35000, saat: 1, xp: { finans: 90 }, ne: 'Borsa komisyonun yarıya iner' },
 };
+// Masabaşı iş: kimse batırmaz, ama maaş yalnız eğitimle büyür
+export const MESLEK = { memur: { ad: 'Masabaşı çalışan', m: 45000, yer: 'Kule Plaza', semt: 5, xp: 'finans', masa: 1 } };
 // Beden ve zihin sağlığı için etkinlikler. f: para, en: enerji, b: beden, z: zihin, bek: tekrar için oyun günü (30 = 1 gerçek gün)
 export const AKTIVITE = {
   yuruyus: { ad: 'Sahilde yürüyüş', e: '🚶', f: 0, en: 5, b: 8, z: 9, bek: 10, ne: 'Bedava, her zaman iyi gelir' },
@@ -50,69 +66,89 @@ export const AKTIVITE = {
   kacamak: { ad: 'Hafta sonu gezisi', e: '🏕️', f: 30000, en: 0, b: 30, z: 45, bek: 60, ne: 'Şehirden uzaklaş', it: 2 },
   tatil: { ad: 'Yurt dışı tatili', e: '✈️', f: 150000, en: 0, b: 60, z: 90, bek: 150, ne: 'Yenilenmiş dönersin', it: 8 },
 };
-export const MESLEK = {
-  garson: { ad: 'Garson', m: 40000, semt: 2, yer: 'Köşe Lokantası', xp: 'sosyal' },
-  barista: { ad: 'Barista', m: 45000, semt: 1, yer: 'Köşe Kafe', xp: 'sosyal' },
-  kasiyer: { ad: 'Market kasiyeri', m: 43000, semt: 0, yer: 'Hesaplı Market', xp: 'finans' },
-  sandvicci: { ad: 'Sandviç ustası', m: 47000, semt: 1, yer: 'Ekmek Arası', xp: 'teknik' },
-  ofis: { ad: 'Ofis elemanı', m: 80000, semt: 5, on: ['bilgisayar'], yer: 'Kule Plaza', xp: 'pazarlik', masa: 1 },
-  muhasebeci: { ad: 'Muhasebe uzmanı', m: 98000, semt: 5, on: ['muhasebe'], yer: 'Kule Plaza', xp: 'finans', masa: 1 },
-  satinalma: { ad: 'Satın alma uzmanı', m: 120000, semt: 5, on: ['universite'], yer: 'Kule Plaza', xp: 'pazarlik', masa: 1 },
-  banka: { ad: 'Banka uzmanı', m: 145000, semt: 3, on: ['universite'], yet: { finans: 4 }, yer: 'Güven Bankası', xp: 'finans', masa: 1 },
-  yazilimci: { ad: 'Yazılımcı', m: 175000, semt: 3, on: ['yazilim'], yet: { teknik: 3 }, yer: 'Bulut Yazılım', xp: 'teknik', masa: 1 },
-  mudur: { ad: 'Şube müdürü', m: 260000, semt: 3, on: ['universite', 'ingilizce'], yet: { yonetim: 5 }, yer: 'Güven Bankası', xp: 'yonetim', masa: 1 },
-  genel: { ad: 'Genel müdür', m: 480000, semt: 5, on: ['mba'], yet: { yonetim: 8 }, yer: 'Kule Plaza', xp: 'yonetim', masa: 1 },
-};
-// kur: kuruluş, talep: günlük müşteri, f: satış fiyatı, mal: birim malzeme, isci: işçi başına günlük kapasite, kendi: işçisiz kapasite, kira: aylık
+// kur: kuruluş, talep: adımda müşteri, f: satış fiyatı, mal: birim malzeme, isci: bir normal elemanın kapasitesi, kendi: elemansız kapasite. kira ve maaş günlük
 export const IS = {
-  simit: { ad: 'Simit tezgâhı', kur: 60000, kira: 6000, talep: 82, f: 20, mal: 7, kendi: 66, isci: 66, maas: 35000, enc: 1, sektor: 'gida', malAd: 'Un ve susam', birim: 'simit', ne: 'En küçük adım, kendin durursun' },
-  eticaret: { ad: 'İnternet mağazası', kur: 250000, kira: 15000, talep: 9.5, f: 750, mal: 430, kendi: 3.2, isci: 8.4, maas: 42000, enc: 2, on: ['bilgisayar'], sektor: 'tekno', malAd: 'Ürün', birim: 'paket', oynak: .5, ne: 'Talep bir gün uçar, bir gün durur' },
-  kafe: { ad: 'Kafe', kur: 1000000, kira: 45000, talep: 97, f: 160, mal: 52, kendi: 17.2, isci: 44, maas: 42000, enc: 3, sektor: 'gida', malAd: 'Çekirdek ve süt', birim: 'bardak', ne: 'Semti ve kalitesi her şeydir' },
-  oto: { ad: 'Oto yıkama', kur: 1200000, kira: 42000, talep: 22, f: 600, mal: 110, kendi: 3.2, isci: 8.8, maas: 42000, enc: 3, sektor: 'ulasim', malAd: 'Şampuan ve cila', birim: 'araç', ne: 'Sakin ama düzenli' },
-  sandvic: { ad: 'Sandviç dükkânı', kur: 1500000, kira: 48000, talep: 80, f: 260, mal: 95, kendi: 18.6, isci: 32, maas: 42000, enc: 4, sektor: 'gida', malAd: 'Ekmek ve malzeme', birim: 'sandviç', siparis: 1, ne: 'Öğle arası kuyruğu, ofislere toplu sipariş' },
-  perde: { ad: 'Plise perdeci', kur: 1800000, kira: 48000, talep: 9.3, f: 2600, mal: 1150, kendi: 1.54, isci: 5.2, maas: 48000, enc: 4, on: ['perde'], sektor: 'tekstil', malAd: 'Plise kumaş ve profil', birim: 'perde', siparis: 1, uretim: 1, ne: 'Kumaşı ucuzken al, sipariş kap, zamanında teslim et' },
-  yazilim: { ad: 'Yazılım şirketi', kur: 2500000, kira: 60000, talep: 0.73, f: 38000, mal: 2500, kendi: 0.11, isci: 0.22, maas: 140000, enc: 4, on: ['yazilim'], sektor: 'tekno', malAd: 'Sunucu kredisi', birim: 'iş', siparis: 1, oynak: .35, ne: 'Maaşlar ağır, projeler tatlı' },
-  lokanta: { ad: 'Lokanta', kur: 3000000, kira: 80000, talep: 87, f: 480, mal: 205, kendi: 7.3, isci: 22, maas: 46000, enc: 5, sektor: 'gida', malAd: 'Et ve sebze', birim: 'tabak', siparis: 1, ne: 'Yoğun iş, kalabalık ekip' },
-  taksik: { ad: 'Kiralık plakalı taksi', kur: 400000, kira: 70000, talep: 24, f: 380, mal: 105, kendi: 7.2, isci: 22, maas: 50000, enc: 1, on: ['ehliyet'], sektor: 'ulasim', arac: 1, semtsiz: 1, kalan: .75, malAd: 'Yakıt', birim: 'yolcu', ne: 'Plaka ağasına her ay kira ödersin' },
-  taksi: { ad: 'Kendi plakan: taksi', kur: 900000, plaka: 8000000, kira: 5000, talep: 67, f: 380, mal: 105, kendi: 17.3, isci: 53, maas: 50000, enc: 1, on: ['ehliyet'], sektor: 'ulasim', arac: 1, semtsiz: 1, kalan: .75, malAd: 'Yakıt', birim: 'yolcu', ne: 'Plaka hem çalışır hem değerlenir' },
-  minibus: { ad: 'Minibüs hattı', kur: 2800000, kira: 20000, talep: 460, f: 38, mal: 9.5, kendi: 116, isci: 447, maas: 52000, enc: 1, on: ['ehliyet'], sektor: 'ulasim', arac: 1, kalan: .8, malAd: 'Yakıt', birim: 'yolcu', siparis: 1, ne: 'Semtin hattını sen işletirsin' },
-  otobus: { ad: 'Otobüs', kur: 6500000, kira: 40000, talep: 934, f: 38, mal: 9.8, kendi: 0, isci: 882, maas: 60000, enc: 2, on: ['ehliyet'], sektor: 'ulasim', arac: 1, kalan: .8, malAd: 'Yakıt', birim: 'yolcu', siparis: 1, ne: 'Büyük araç, büyük masraf, sağlam gelir' },
-  otel: { ad: 'Butik otel', kur: 45000000, kira: 250000, talep: 22, f: 7500, mal: 1500, kendi: 0, isci: 6.1, maas: 45000, enc: 6, on: ['ingilizce'], sektor: 'turizm', malAd: 'Oda malzemesi', birim: 'oda', oynak: .25, ne: 'Turizm coşarsa köşeyi döndürür' },
+  eticaret: { ad: 'İnternet mağazası', kur: 500000, kira: 15000, talep: 15.8, f: 750, mal: 430, kendi: 4.52, isci: 9.49, maas: 42000, enc: 3, on: ['eticaret1'], sektor: 'tekno', malAd: 'Ürün', birim: 'paket', oynak: .35, ne: 'Moda ürünü yakala, kargoyu iyi yönet' },
+  kafe: { ad: 'Kafe', kur: 1000000, kira: 45000, talep: 110, f: 160, mal: 52, kendi: 19.4, isci: 49.7, maas: 42000, enc: 3, on: ['kafe1'], sektor: 'gida', malAd: 'Çekirdek ve süt', birim: 'bardak', ne: 'Semti ve menüsü her şeydir' },
+  sandvic: { ad: 'Sandviç dükkânı', kur: 1500000, kira: 48000, talep: 90.4, f: 260, mal: 95, kendi: 21, isci: 36.2, maas: 42000, enc: 4, on: ['sandvic1'], sektor: 'gida', malAd: 'Ekmek ve malzeme', birim: 'sandviç', siparis: 1, ne: 'Öğle kuyruğu ve ofislere toplu sipariş' },
+  perde: { ad: 'Plise perdeci', kur: 1800000, kira: 48000, talep: 10.5, f: 2600, mal: 1150, kendi: 1.74, isci: 5.88, maas: 48000, enc: 4, on: ['perde1'], sektor: 'tekstil', malAd: 'Plise kumaş ve profil', birim: 'perde', siparis: 1, ne: 'Esnaflık işi: kumaşı ucuzken al, siparişi zamanında teslim et' },
+  otobus: { ad: 'Halk otobüsü', kur: 10000000, kira: 40000, talep: 1170, f: 38, mal: 9.8, kendi: 0, isci: 594, maas: 45000, enc: 3, on: ['otobus1'], sektor: 'ulasim', arac: 1, kalan: .8, malAd: 'Yakıt', birim: 'yolcu', siparis: 1, ne: 'Hattını seç, şoförünü bul, bakımı aksatma' },
+  otel: { ad: 'Otel', kur: 40000000, kira: 250000, talep: 19.8, f: 7500, mal: 1500, kendi: 0, isci: 5.49, maas: 45000, enc: 6, on: ['otel1'], sektor: 'turizm', malAd: 'Oda malzemesi', birim: 'oda', oynak: .25, ne: 'En büyük iş: turizm coşarsa köşeyi döndürür' },
 };
-export const SEKTOR = { gida: 'Gıda', tekno: 'Teknoloji', ulasim: 'Ulaşım', tekstil: 'Tekstil', turizm: 'Turizm', insaat: 'İnşaat', banka: 'Banka' };
+// Eleman: ucuzu az iş yapar ve sorun çıkarır, ustası pahalıdır ama işi büyütür
+export const ELEMAN = [{ ad: 'Ucuz', m: .65, kap: .75, t: .92, sorun: 2.4 }, { ad: 'Normal', m: 1, kap: 1, t: 1, sorun: 1 }, { ad: 'Usta', m: 1.55, kap: 1.35, t: 1.12, sorun: .25 }];
+// Günlük yönetim kararları. Etkiler çarpandır: t müşteri, f fiyat, m malzeme, s sorun, k kalite değişimi
+export const TREND = ['Telefon aksesuarı', 'Spor giyim', 'Ev ve dekor', 'Oyuncak', 'Kişisel bakım'];
+export const OPS = {
+  eticaret: [{ id: 'urun', ad: 'Ne satıyorsun?', s: TREND.map((ad, i) => ({ ad, tr: i })) }, { id: 'kargo', ad: 'Kargo', s: [{ ad: 'En ucuz', m: .94, s: 1.7, k: -.5, ne: 'Kâr artar ama paket kaybolur' }, { ad: 'Standart' }, { ad: 'Ertesi gün', m: 1.07, t: 1.14, s: .6, k: .5, ne: 'Maliyetli ama müşteri bayılır' }] }],
+  kafe: [{ id: 'menu', ad: 'Menü', s: [{ ad: 'Sade', m: .9, t: .93, ne: 'Az çeşit, düşük maliyet' }, { ad: 'Tatlılı', ne: 'Dengeli' }, { ad: 'Nitelikli kahve', m: 1.25, f: 1.16, t: .98, ne: 'Kaliteli elemanla çok kazandırır', s: 1.2 }] }],
+  sandvic: [{ id: 'malzeme', ad: 'Malzeme', s: [{ ad: 'Ekonomik', m: .8, t: .88, s: 1.5, ne: 'Ucuz ama şikâyet gelir' }, { ad: 'Günlük taze' }, { ad: 'Seçkin', m: 1.2, f: 1.13, s: .7, ne: 'Pahalı ama övülür' }] }],
+  perde: [{ id: 'kumas', ad: 'Kumaş', s: [{ ad: 'Ekonomik', m: .78, f: .93, s: 1.7, ne: 'Ucuz ama sararır, iade gelir' }, { ad: 'Standart' }, { ad: 'Birinci sınıf', m: 1.25, f: 1.17, s: .6, ne: 'Pahalı ama tavsiye edilirsin' }] }, { id: 'termin', ad: 'Teslim sözü', s: [{ ad: 'Hızlı', t: 1.16, s: 1.6, ne: 'Çok iş gelir, hata artar' }, { ad: 'Normal' }, { ad: 'Özenli', t: .93, f: 1.05, s: .5, ne: 'Az iş, temiz iş' }] }],
+  otobus: [{ id: 'hat', ad: 'Hat', s: [{ ad: 'Sahil hattı', t: .88, m: .85, s: .6, ne: 'Sakin, az yıpratır' }, { ad: 'Merkez hattı' }, { ad: 'Köprü hattı', t: 1.18, m: 1.2, s: 1.5, ne: 'Dolu gider ama yorar' }] }],
+  otel: [{ id: 'hizmet', ad: 'Hizmet', s: [{ ad: 'Yalnız oda', m: .75, f: .9 }, { ad: 'Kahvaltı dahil' }, { ad: 'Her şey dahil', m: 1.5, f: 1.25, s: 1.3, ne: 'Kadron güçlüyse çok kazandırır' }] }],
+};
+// Çıkan sorunlar: zamanında çözersen masrafı az, bırakırsan iki katından fazla
+export const SORUN = {
+  eticaret: ['Kargoda paketler kayboldu', 'Toplu iade geldi', 'Sahte sipariş verildi', 'Ürün görseli yanıltıcı diye şikâyet var'], kafe: ['Kahve makinesi arızalandı', 'Kasada açık çıktı', 'Müşteri kötü yorum yazdı'],
+  sandvic: ['Buzdolabı bozuldu, malzeme yandı', 'Yanlış toplu sipariş hazırlandı', 'Müşteri şikâyet etti'], perde: ['Ölçü yanlış alındı, perdeler olmadı', 'Kumaş defolu çıktı', 'Montajda duvar zarar gördü', 'Müşteri perdeyi iade ediyor'],
+  otobus: ['Otobüs yolda kaldı', 'Küçük bir kaza oldu', 'Şoför seferi kaçırdı'], otel: ['Odaları su bastı', 'Çift rezervasyon yapıldı', 'Müşteri kötü yorum yazdı', 'Klima sistemi durdu'],
+};
+export const SEKTOR = { gida: 'Gıda', tekno: 'Teknoloji', ulasim: 'Ulaşım', tekstil: 'Tekstil', turizm: 'Turizm', insaat: 'İnşaat', banka: 'Banka', enerji: 'Enerji', sanayi: 'Sanayi', maden: 'Maden', iletisim: 'İletişim' };
 export const SEVIYE = { carp: [1, 1.6, 2.4, 3.4, 4.6], f: [0, .9, 1.5, 2.3, 3.3], sure: [0, 4, 9, 18, 32] }; // 5 seviye
+// oyn: bir günlük tipik oynama. Başlangıç fiyatları 31 Aralık 2026 kapanışıdır, sonrası oyunun kendi piyasasıdır.
 export const YATIRIM = {
-  altin: { ad: 'Gram altın', f: 7200, oyn: .012, ne: 'Enflasyondan kaçanların limanı' }, dolar: { ad: 'Dolar', f: 46, oyn: .007, ne: 'Kur sakinse uyur, panikte koşar' },
-  kumas: { ad: 'Kumaş Sanayi', f: 84, oyn: .024, s: 'tekstil' }, yoltur: { ad: 'Yoltur Ulaşım', f: 132, oyn: .022, s: 'ulasim' }, bulut: { ad: 'Bulut Yazılım', f: 410, oyn: .034, s: 'tekno' },
-  guven: { ad: 'Güven Bankası', f: 58, oyn: .02, s: 'banka' }, temel: { ad: 'Temel Yapı', f: 96, oyn: .026, s: 'insaat' }, kiyi: { ad: 'Kıyı Turizm', f: 220, oyn: .03, s: 'turizm' },
-  tayfa: { ad: 'TayfaCoin', f: 12, oyn: .07, ne: 'Kimse ne işe yaradığını bilmiyor' },
+  altin: { ad: 'Gram altın', f: 5964, oyn: .016, ne: 'Kriz zamanlarının limanı' }, gumus: { ad: 'Gram gümüş', f: 70.56, oyn: .028, ne: 'Altından daha hareketli' }, bitcoin: { ad: 'Bitcoin', f: 2467000, oyn: .04, ne: 'En oynak yatırım, kesri de alınır' },
+  ISCTR: { ad: 'İş Bankası', f: 14.25, oyn: .03, s: 'banka' },
+  AKBNK: { ad: 'Akbank', f: 61.05, oyn: .03, s: 'banka' },
+  GARAN: { ad: 'Garanti BBVA', f: 142, oyn: .03, s: 'banka' },
+  YKBNK: { ad: 'Yapı Kredi', f: 34.64, oyn: .03, s: 'banka' },
+  VAKBN: { ad: 'VakıfBank', f: 27.68, oyn: .03, s: 'banka' },
+  THYAO: { ad: 'Türk Hava Yolları', f: 344, oyn: .03, s: 'turizm' },
+  PGSUS: { ad: 'Pegasus', f: 170.4, oyn: .03, s: 'turizm' },
+  TAVHL: { ad: 'TAV Havalimanları', f: 288.5, oyn: .03, s: 'turizm' },
+  ASELS: { ad: 'Aselsan', f: 406.75, oyn: .03, s: 'tekno' },
+  TUPRS: { ad: 'Tüpraş', f: 374.5, oyn: .03, s: 'enerji' },
+  ASTOR: { ad: 'Astor Enerji', f: 151, oyn: .03, s: 'enerji' },
+  PETKM: { ad: 'Petkim', f: 15.65, oyn: .03, s: 'enerji' },
+  KCHOL: { ad: 'Koç Holding', f: 186.7, oyn: .03, s: 'sanayi' },
+  SAHOL: { ad: 'Sabancı Holding', f: 78.45, oyn: .03, s: 'sanayi' },
+  SISE: { ad: 'Şişecam', f: 32.9, oyn: .03, s: 'sanayi' },
+  FROTO: { ad: 'Ford Otosan', f: 63.25, oyn: .03, s: 'sanayi' },
+  TOASO: { ad: 'Tofaş', f: 306.75, oyn: .03, s: 'sanayi' },
+  GUBRF: { ad: 'Gübre Fabrikaları', f: 279.25, oyn: .03, s: 'sanayi' },
+  SASA: { ad: 'Sasa Polyester', f: 1.35, oyn: .03, s: 'tekstil' },
+  EREGL: { ad: 'Ereğli Demir Çelik', f: 32.5, oyn: .03, s: 'maden' },
+  KRDMD: { ad: 'Kardemir', f: 33.26, oyn: .03, s: 'maden' },
+  TRALT: { ad: 'Türk Altın İşletmeleri', f: 34.98, oyn: .03, s: 'maden' },
+  TRMET: { ad: 'TR Anadolu Metal', f: 107.1, oyn: .03, s: 'maden' },
+  BIMAS: { ad: 'BİM', f: 417, oyn: .03, s: 'gida' },
+  MGROS: { ad: 'Migros', f: 426, oyn: .03, s: 'gida' },
+  AEFES: { ad: 'Anadolu Efes', f: 14.94, oyn: .03, s: 'gida' },
+  TCELL: { ad: 'Turkcell', f: 83.95, oyn: .03, s: 'iletisim' },
+  TTKOM: { ad: 'Türk Telekom', f: 42.7, oyn: .03, s: 'iletisim' },
+  ENKAI: { ad: 'Enka İnşaat', f: 82.45, oyn: .03, s: 'insaat' },
+  EKGYO: { ad: 'Emlak Konut', f: 15.55, oyn: .03, s: 'insaat' },
 };
 export const TASIT = [{ ad: 'Yürüyerek', f: 0, g: 0 }, { ad: 'Eski şahin', f: 350000, g: 9000, yol: .85, it: 3 }, { ad: 'Aile arabası', f: 1400000, g: 18000, yol: .7, it: 8 }, { ad: 'Makam aracı', f: 6000000, g: 55000, yol: .5, it: 18 }];
 // huy: esneklik (pazarlık payı), sabır, kin (sözünde durmayana)
 export const BOT = {
   nermin: { ad: 'Nermin Hanım', is: 'Bankacı', e: '👩‍💼', esnek: .05, sabir: 3, ne: 'Kurallara bağlı, düzenli ödeyeni sever' },
-  cevdet: { ad: 'Emlakçı Cevdet', is: 'Emlakçı', e: '🧔', esnek: .13, sabir: 4, ne: 'Fiyatı hep şişirir, ısrar edersen iner' },
-  saime: { ad: 'Saime Teyze', is: 'Ev sahibi', e: '👵', esnek: .17, sabir: 5, ne: 'Kalbi yumuşak, saygısızlığı affetmez' },
+  cevdet: { ad: 'Tüccar Cevdet', is: 'Tüccar', e: '🧔', esnek: .13, sabir: 4, ne: 'Fiyatı hep şişirir, ısrar edersen iner' },
   ferhat: { ad: 'Ferhat Bey', is: 'Yatırımcı', e: '🕴️', esnek: .07, sabir: 2, ne: 'Vakti az, düşük teklife kalkar gider' },
-  kadir: { ad: 'Plakacı Kadir', is: 'Plaka ağası', e: '🧢', esnek: .09, sabir: 3, ne: 'Plakanın piyasasını avucunda tutar' },
   leyla: { ad: 'Mimar Leyla', is: 'Mimar', e: '👩‍🎨', esnek: .1, sabir: 3, ne: 'Zamanında teslimi her şeyden çok önemser' },
   orhan: { ad: 'Otelci Orhan', is: 'Otel zinciri', e: '🤵', esnek: .08, sabir: 3, ne: 'Büyük sipariş verir, sıkı pazarlık yapar' },
   sevgi: { ad: 'Müdire Sevgi', is: 'Okul müdürü', e: '👩‍🏫', esnek: .12, sabir: 4, ne: 'Bütçesi belli, sözünde durur' },
   tolga: { ad: 'Girişimci Tolga', is: 'Teknoloji', e: '👨‍💻', esnek: .18, sabir: 3, ne: 'Heyecanlı, fiyatı pek bilmez' },
-  aysun: { ad: 'Aysun Hanım', is: 'İnsan kaynakları', e: '👩‍💻', esnek: .11, sabir: 3, ne: 'Maaşta payı var ama söylemez' },
 };
-export const SIPARISCI = { perde: ['leyla', 'orhan', 'sevgi'], yazilim: ['tolga', 'ferhat', 'orhan'], lokanta: ['orhan', 'sevgi'], sandvic: ['tolga', 'ferhat'], minibus: ['sevgi', 'tolga'], otobus: ['sevgi', 'orhan'] };
-export const SIP_AD = { perde: ['yeni sitenin perdeleri', 'otel yenilemesi', 'okul perdeleri', 'villa projesi'], yazilim: ['mobil uygulama', 'stok programı', 'randevu sistemi'], lokanta: ['düğün yemeği', 'öğle yemeği anlaşması'], sandvic: ['plaza toplantı menüsü', 'şantiye öğle yemeği'], minibus: ['okul servisi', 'personel servisi'], otobus: ['gezi turu', 'personel servisi'] };
-export const KIRACI = [
-  { ad: 'Öğrenciler', g: .62, yip: 1.6, ip: 'Neşeli bir grup, burs bekliyorlar' }, { ad: 'Memur aile', g: .97, yip: .8, ip: 'Maaşı düzenli, biraz indirim istiyor', f: .94 }, { ad: 'Yeni evliler', g: .88, yip: .7, ip: 'Evi gözleri gibi bakacaklarmış' },
-  { ad: 'Serbest çalışan', g: .74, yip: 1, ip: 'Geliri dalgalı, üç ay peşin teklif ediyor', pesin: 2 }, { ad: 'Emekli çift', g: .99, yip: .5, ip: 'Sessiz ve düzenli, fiyatı çok buldular', f: .9 }, { ad: 'Gizemli beyefendi', g: .4, yip: 1.3, ip: 'Ne iş yaptığını söylemedi, fazlasını öneriyor', f: 1.18 }, { ad: 'Beyaz yakalı', g: .92, yip: .9, ip: 'Plaza çalışanı, gece geç geliyor', f: 1.03 },
-];
+export const SIPARISCI = { perde: ['leyla', 'orhan', 'sevgi'], sandvic: ['tolga', 'ferhat'], otobus: ['sevgi', 'orhan'] };
+export const SIP_AD = { perde: ['yeni sitenin perdeleri', 'otel yenilemesi', 'okul perdeleri', 'villa projesi'], sandvic: ['plaza toplantı menüsü', 'şantiye öğle yemeği'], otobus: ['gezi turu', 'personel servisi'] };
 // h: sektör etkisi, et: gerçekleşirse talep/hisse, sure: gün
 export const HABER = [
   { y: 'Belediye toplu taşımaya destek veriyor', s: 'ulasim', e: .22 }, { y: 'Akaryakıta büyük zam konuşuluyor', s: 'ulasim', e: -.22 }, { y: 'Yeni konut projeleri perde siparişlerini artırdı', s: 'tekstil', e: .28 }, { y: 'İplik ithalatında gecikme var', s: 'tekstil', e: -.28 },
   { y: 'Yabancı yatırımcı yazılım şirketi arıyor', s: 'tekno', e: .3 }, { y: 'Siber saldırı teknoloji şirketlerini sarstı', s: 'tekno', e: -.3 }, { y: 'Turist sayısı rekor kırıyor', s: 'turizm', e: .35 }, { y: 'Uçuş iptalleri otelleri vurdu', s: 'turizm', e: -.35 },
   { y: 'Yeme içme harcamaları hızlandı', s: 'gida', e: .18 }, { y: 'Gıda denetimleri sıklaşıyor', s: 'gida', e: -.18 }, { y: 'Merkez bankasından sıkı duruş', s: 'banka', e: -.22, faiz: 3 }, { y: 'Faiz indirimi beklentisi güçlendi', s: 'banka', e: .2, faiz: -3 },
-  { y: 'Kentsel dönüşüm hızlanıyor', s: 'insaat', e: .25, semt: 1 }, { y: 'İnşaat maliyetleri uçtu', s: 'insaat', e: -.25 },
+  { y: 'Kentsel dönüşüm hızlanıyor', s: 'insaat', e: .25 }, { y: 'Rafinericilerin kârı beklentiyi aştı', s: 'enerji', e: .22 }, { y: 'Petrol fiyatları sert düştü', s: 'enerji', e: -.22 }, { y: 'İhracat siparişleri hızlandı', s: 'sanayi', e: .2 }, { y: 'Fabrikalarda enerji maliyeti arttı', s: 'sanayi', e: -.2 }, { y: 'Metal fiyatları yükseliyor', s: 'maden', e: .25 }, { y: 'Çelik talebi zayıfladı', s: 'maden', e: -.25 }, { y: 'Yeni şebeke yatırımları açıklandı', s: 'iletisim', e: .18 }, { y: 'İletişim vergileri tartışılıyor', s: 'iletisim', e: -.18 },
+  { y: 'İnşaat maliyetleri uçtu', s: 'insaat', e: -.25 },
 ];
 // Kişisel olaylar: her seçenek [yazı, sonuç]. Sonuç: p para (P ile), sans: [olasılık, iyi, kötü], it itibar, en enerji, xp
 export const OLAY = [
@@ -138,10 +174,10 @@ export const OLAY = [
   { y: 'Tedarikçi, toplu ödemeye yüzde 15 indirim veriyor.', s: [['100.000₺ peşin bağla', { p: -100000, sonra: [.85, { p: 116000, y: 'Toplu alım indirimi işine yaradı' }, { p: 55000, y: 'Tedarikçi malın yarısını geç ve eksik yolladı' }] }], ['Nakitte kal', { xp: { finans: 10 } }]], f: 1 },
   // Plazada mobbing: yalnızca masabaşı çalışana gelir
   { y: 'Plazada müdürün, toplantıda herkesin önünde emeğini küçümsedi.', s: [['Sakince cevap ver', { z: -6, it: 2, xp: { pazarlik: 40 } }], ['Sineye çek', { z: -18 }], ['İnsan kaynaklarına yaz', { z: -4, sonra: [.6, { z: 14, perf: 10, y: 'Şikâyetin haklı bulundu, müdürün özür diledi' }, { z: -10, y: 'İnsan kaynakları konuyu kapattı' }] }]], mob: 1 },
-  { y: 'Akşam dokuzda mesaj geldi: "Bu sunum sabaha hazır olsun."', s: [['Sabahla, yetiştir', { z: -16, b: -14, perf: 15, p: 6000 }], ['Yarın mesaide yaparım de', { z: -3, perf: -8, xp: { yonetim: 25 } }]], mob: 1 },
+  { y: 'Akşam dokuzda mesaj geldi: "Bu sunum sabaha hazır olsun."', s: [['Sabahla, yetiştir', { z: -16, b: -14, perf: 15 }], ['Yarın mesaide yaparım de', { z: -3, perf: -8, xp: { yonetim: 25 } }]], mob: 1 },
   { y: 'Yaptığın işi başka biri kendi işi gibi anlattı.', s: [['Kanıtlarınla göster', { z: -5, perf: 10, xp: { pazarlik: 30 } }], ['Boş ver', { z: -15 }]], mob: 1 },
   { y: 'Ekip yemeğine seni çağırmadılar, dışlanıyorsun.', s: [['Ekiple açık konuş', { z: -4, xp: { sosyal: 45 } }], ['İçine at', { z: -17 }], ['Kendini yemeğe çıkar', { p: -4000, z: 6 }]], mob: 1 },
-  { y: 'Müdürün iki kişilik işi sana yıktı.', s: [['İş yükünü konuş', { z: -5, perf: -4, xp: { yonetim: 35 } }], ['Hepsini üstlen', { z: -12, b: -16, perf: 18, p: 10000 }]], mob: 1 },
+  { y: 'Müdürün iki kişilik işi sana yıktı.', s: [['İş yükünü konuş', { z: -5, perf: -4, xp: { yonetim: 35 } }], ['Hepsini üstlen', { z: -12, b: -16, perf: 18 }]], mob: 1 },
 ];
 export const UNVAN = [[-1e12, 'Borçlu'], [0, 'Hevesli'], [5e5, 'Esnaf'], [2e6, 'İş bilir'], [6e6, 'Girişimci'], [2e7, 'Patron'], [6e7, 'Sanayici'], [2e8, 'Holding sahibi'], [7e8, 'Köşeyi dönen']];
 export const KRIZ = { y: 'Piyasalarda panik: bankalar kredi musluğunu kısıyor, müşteri harcamayı kesti', s: 'kriz', e: -.38, faiz: 9 };
