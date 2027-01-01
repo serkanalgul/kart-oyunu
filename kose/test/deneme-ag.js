@@ -1,6 +1,6 @@
 // Yayın öncesi tek kişilik deneme: sunucu yerine aynı kurallar telefonun içinde çalışır. ag.js'in yerine geçer (deneme-kur.mjs).
 import { islem } from '../sunucu/islem.js'; import { zengin } from './zengin.js';
-const gercek = Date.now.bind(Date), A = 'kose_deneme_kayit'; let K = null, fark = 0; Date.now = () => gercek() + fark;
+const gercek = Date.now.bind(Date), A = 'kose_deneme_2'; let K = null, fark = 0; Date.now = () => gercek() + fark;
 try { K = JSON.parse(localStorage.getItem(A)); fark = K?.fark || 0; } catch { /* kayıt yok */ }
 const yaz = () => { try { localStorage.setItem(A, JSON.stringify({ ...K, fark })); } catch { /* kaydedilemese de oynanır */ } };
 const rpc = async (ad, v) => { switch (ad) {

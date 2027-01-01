@@ -68,7 +68,7 @@ begin
     update kose.oyuncu set yanlis = 0, kilit = null, goruldu = now() where kod = p_kod and pid = o.pid;
     return jsonb_build_object('pid', o.pid, 'anahtar', o.anahtar, 'yeni', false);
   end if;
-  if (select count(*) from kose.oyuncu where kod = p_kod) >= 6 then return jsonb_build_object('hata', 'dolu'); end if;
+  if (select count(*) from kose.oyuncu where kod = p_kod) >= 8 then return jsonb_build_object('hata', 'dolu'); end if;
   v_pid := 'o' || (select count(*) + 1 from kose.oyuncu where kod = p_kod);
   insert into kose.oyuncu (kod, pid, norm, pin_hash) values (p_kod, v_pid, kose.norm(p_ad), extensions.crypt(p_pin, extensions.gen_salt('bf', 8))) returning * into o;
   return jsonb_build_object('pid', o.pid, 'anahtar', o.anahtar, 'yeni', true);

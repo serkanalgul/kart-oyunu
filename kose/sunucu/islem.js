@@ -1,7 +1,7 @@
 // Sunucu mantığı. rpc(ad, veri) veritabanı işlevini çağırır; Edge Function ve yerel deneme sunucusu aynı kodu kullanır.
 import { yeniSehir, oyuncuEkle, uygula, ilerle } from '../src/motor.js';
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-const HATA = { oda: 'Böyle bir şehir yok, kodu kontrol et', kilit: 'Çok fazla yanlış PIN. 5 dakika sonra dene', pin: 'Bu isim şehirde var ama PIN yanlış', dolu: 'Şehir dolu, en çok 6 kişi' };
+const HATA = { oda: 'Böyle bir şehir yok, kodu kontrol et', kilit: 'Çok fazla yanlış PIN. 5 dakika sonra dene', pin: 'Bu isim şehirde var ama PIN yanlış', dolu: 'Şehir dolu, en çok 8 kişi' };
 const acik = ({ gizli, ...s }) => s;   // gizli bilgiler (satıcının sınırı, evin gerçek hâli) telefona gitmez
 async function degistir(rpc, kod, anahtar, f) {
   for (let d = 0; d < 6; d++) {
