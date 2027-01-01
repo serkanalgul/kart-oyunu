@@ -1,0 +1,3 @@
+import { IS, SEMT } from '../src/veri.js'; import * as M from '../src/motor.js';
+let z = 3; const rnd = () => (z = z * 1664525 + 1013904223 >>> 0) / 2 ** 32, s = M.yeniSehir(1.8e12, { rnd }); for (const k in s.eko.sek) s.eko.sek[k] = s.eko.mal[k] = 1; s.eko.P = 1; s.eko.buyume = 0;
+for (const k in IS) { const r = []; for (const sv of [1, 3, 5]) { let en = [-1e9]; for (let n = 0; n <= M.isciMax({ k, sev: sv }); n++) for (const f of [.8, .9, 1, 1.1, 1.25, 1.4, 1.6]) { const x = { k, semt: 1, sev: sv, isci: n, f, rek: 0, kal: 75 }, a = M.aylikKar(s, x); if (a > en[0]) en = [a, n, f]; } r.push(en.join('/')); } const f = M.kurF(s, k, 1); console.log(k.padEnd(9), String(f).padEnd(8), 'geri dönüş', (f / r[0].split('/')[0]).toFixed(1), r.join('  ')); }
